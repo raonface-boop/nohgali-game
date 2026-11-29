@@ -55,6 +55,9 @@ input{flex:1;font:inherit;font-size:16px;min-height:48px;border-radius:12px;bord
 .dx b{display:block;font-size:15px;margin-top:2px}
 .dx p{font-size:13px;line-height:1.45;opacity:.85;margin-top:2px}
 .dx.no b{opacity:.5}
+.card:has(#cardImg){padding-top:14px}
+#cardImg{display:block;width:100%;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.45);user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
+#over #deadPic,#over #deadT,#over #cause,#over #final,#over #deadS{display:none}
 .big{font-family:'Black Han Sans',sans-serif;font-size:40px;line-height:1.1;margin:6px 0 2px}
 .lbt{font-weight:900;margin-top:16px;text-align:left;font-size:15px;color:#f2c14e}
 ol{list-style:none;text-align:left;margin-top:6px;font-size:15px}
@@ -120,6 +123,9 @@ ol li .s{font-weight:900;white-space:nowrap;text-align:right;min-width:64px}
 
 <div class="ov" id="over" hidden>
   <div class="card">
+    <img id="cardImg" alt="자랑 카드">
+    <div class="btns" style="margin-top:10px"><button id="shareB">자랑하기 (스레드·카톡)</button></div>
+    <p class="fine" id="shareNote">버튼이 안 되면 카드를 길게 눌러 저장하세요.</p>
     <canvas id="deadPic" width="480" height="200"></canvas>
     <h2 id="deadT">바삭한 노가리가 됐습니다</h2>
     <p class="cause" id="cause"></p>
@@ -447,7 +453,7 @@ syncSnd();
 function newGame(){
   p={x:0,y:900,vx:0,vy:0,r:14,face:1,inv:2,alive:true,conch:0};
   if(zi!==0){zi=0;chunks.clear();}zfx=null;combo=0;lastEat=-9;comboShow=0;frenzy=0;conchT=rnd(8,12);subs=[];subT=rnd(18,24);
-  fish=[];parts=[];floats=[];score=0;banner=null;el=0;evT=rnd(40,50);tier=0;flash=0;turtT=rnd(10,16);
+  fish=[];parts=[];floats=[];score=0;eatenN=0;maxCombo=0;banner=null;el=0;evT=rnd(40,50);tier=0;flash=0;turtT=rnd(10,16);
   cam.x=p.x;cam.y=p.y;updCam(0);
   for(let i=0;i<52;i++)spawnInto(true);
 }
@@ -671,7 +677,7 @@ function eat(e){
   const before=stageOf(p.r),k=e.k;
   if(k.item){p.conch=10;banner={txt:'소라 획득! 빨라지고 넓게 보여요',l:2,col:'#ffe0b0'};SFX.chance();buzz(60);
     for(let j=0;j<12;j++)parts.push({x:e.x,y:e.y,vx:rnd(-90,90),vy:rnd(-110,0),r:rnd(2,5),l:.7});return;}
-  combo=el-lastEat<1.6?combo+1:1;lastEat=el;comboShow=1;
+  combo=el-lastEat<1.6?combo+1:1;lastEat=el;comboShow=1;eatenN++;maxCombo=Math.max(maxCombo,combo);
   if(combo>=2)buzz(combo>=10?[40,30,70]:Math.min(12+combo*4,45));
   if(combo===10){frenzy=8;banner={txt:'노가리 타임! 점수 2배',l:2.2,col:'#ffcf3a'};SFX.grow(1);}
   const mult=(1+Math.min(combo-1,9)*.1)*(frenzy>0?2:1);
@@ -686,7 +692,7 @@ function eat(e){
   if(after>before){banner={txt:ro(STAGES[after].name)+' 성장!',l:2,col:'#f2c14e'};SFX.grow(after);duckFor(after>=5?1.8:1.1);const nz=zoneOf(after);if(nz!==zi&&!zfx)zfx={t:1.6,to:nz,done:false};}
   else if(k.bonus||e.event)SFX.bonus();else SFX.eat();
 }
-let killer='';
+let killer='',eatenN=0,maxCombo=0,cardURL='';
 function die(e){
   killer=e?e.k.name:'';
   p.alive=false;deadTimer=1.3;stopMusic();SFX.die();
@@ -965,26 +971,20 @@ function drawBanner(e,t){
   ctx.textBaseline='alphabetic';ctx.restore();
 }
 function drawAd(a){
-  // 바닥에서 솟은 기둥 위 간판 (윈드러너 팻말처럼 위쪽에 떠 있어 잘 보이게)
-  const sc=Math.max(1,(W/cam.s)/420),dark=ZONES[zi].dark,w=170*sc,h=w*.38,post=h*.9;
-  const by=Math.min(floorY(a.x-w*.3),floorY(a.x+w*.3),floorY(a.x))+12;
-  ctx.save();ctx.translate(a.x,by);
-  ctx.fillStyle=dark?'#3a3d48':'#6e665a';
-  ctx.beginPath();ctx.ellipse(0,0,w*.45,h*.28,0,Math.PI,0);ctx.fill();
-  ctx.fillStyle=dark?'#55504a':'#7a5a3a';
-  ctx.fillRect(-w*.3-h*.05,-post-h*.1,h*.1,post+h*.1);ctx.fillRect(w*.3-h*.05,-post-h*.1,h*.1,post+h*.1);
-  ctx.translate(0,-post-h);
-  ctx.fillStyle=dark?'#2a2c36':'#e9dfc6';ctx.strokeStyle=dark?'#8a7a52':'#7a5a3a';ctx.lineWidth=h*.06;
-  ctx.beginPath();ctx.roundRect(-w/2,0,w,h,h*.12);ctx.fill();ctx.stroke();
-  ctx.textAlign='center';ctx.textBaseline='middle';
-  const S=SHOPS[a.shop||0],mw=w*.86;
-  ctx.globalAlpha=.85;
-  const lines=[['서부시장',h*.12,h*.18,dark?'#c9b27a':'#8a7356'],[S[0],h*.15,h*.42,dark?'#d8c79a':'#6b5a44'],[S[1],h*.26,h*.72,dark?'#efe2b8':'#5a3a22']];
-  for(const [tx,fs0,yy,col] of lines){
-    let fs=fs0;ctx.font=`400 ${fs}px 'Black Han Sans',sans-serif`;const tw=ctx.measureText(tx).width;if(tw>mw){fs*=mw/tw;ctx.font=`400 ${fs}px 'Black Han Sans',sans-serif`;}
-    ctx.fillStyle=col;ctx.fillText(tx,0,yy);ctx.shadowBlur=0;
-  }
-  ctx.textBaseline='alphabetic';ctx.restore();
+  // 바닥에 반쯤 묻힌 시장 나무 어상자에 찍힌 상호 (자연스럽게)
+  const sc=Math.max(1,(W/cam.s)/420),dark=ZONES[zi].dark,w=150*sc,h=w*.5,S=SHOPS[a.shop||0];
+  const by=floorY(a.x)+h*.22;
+  ctx.save();ctx.translate(a.x,by);ctx.rotate(((a.shop||0)%3-1)*.06);
+  ctx.fillStyle=dark?'#4a4036':'#9a7a52';ctx.fillRect(-w/2,-h,w,h);
+  ctx.strokeStyle=dark?'#2e2720':'#6e5536';ctx.lineWidth=h*.04;
+  for(let i=1;i<3;i++){ctx.beginPath();ctx.moveTo(-w/2,-h+h*i/3);ctx.lineTo(w/2,-h+h*i/3);ctx.stroke();}
+  ctx.strokeRect(-w/2,-h,w,h);
+  ctx.fillStyle=dark?'#2e2720':'#6e5536';ctx.fillRect(-w/2,-h,w*.05,h);ctx.fillRect(w/2-w*.05,-h,w*.05,h);
+  ctx.textAlign='center';ctx.textBaseline='middle';const mw=w*.8,ink=dark?'rgba(200,170,120,.55)':'rgba(140,35,25,.72)';
+  const fit=(txt,size,y)=>{let fs=size;ctx.font=`400 ${fs}px 'Black Han Sans',sans-serif`;const tw=ctx.measureText(txt).width;if(tw>mw){fs*=mw/tw;ctx.font=`400 ${fs}px 'Black Han Sans',sans-serif`;}ctx.fillStyle=ink;ctx.fillText(txt,0,y);};
+  fit(S[0],h*.15,-h*.76);fit(S[1],h*.3,-h*.47);fit('서부시장',h*.13,-h*.2);
+  ctx.restore();
+  ctx.fillStyle=ZONES[zi].sand[0];ctx.beginPath();ctx.ellipse(a.x,floorY(a.x)+h*.18,w*.62,h*.22,0,Math.PI,0);ctx.fill();
 }
 function kelp(k,t){
   const by=floorY(k.x)+4,sw=Math.sin(t*.9+k.ph)*22;
@@ -1193,6 +1193,45 @@ $('dexB2').addEventListener('click',openDex);
 $('dexClose').addEventListener('click',()=>{$('dexOv').hidden=true;});
 $('dexX').addEventListener('click',()=>{$('dexOv').hidden=true;});
 $('dexOv').addEventListener('click',e=>{if(e.target.id==='dexOv')$('dexOv').hidden=true;});
+const GAME_URL='raonface-boop.github.io/nohgali-game';
+function wrapLines(c,txt,maxW){const words=txt.split(' ');const out=[];let line='';for(const w of words){const t2=line?line+' '+w:w;if(c.measureText(t2).width>maxW&&line){out.push(line);line=w;}else line=t2;}if(line)out.push(line);return out;}
+function makeCard(info){
+  const cw=1080,chh=1350,cv2=document.createElement('canvas');cv2.width=cw;cv2.height=chh;const c=cv2.getContext('2d');
+  const Z=ZONES[info.zone]||ZONES[0];
+  const bg=c.createLinearGradient(0,0,0,chh);bg.addColorStop(0,rgb(Z.water[1][1]));bg.addColorStop(.55,rgb(Z.water[2][1]));bg.addColorStop(1,rgb(Z.water[3][1]));
+  c.fillStyle=bg;c.fillRect(0,0,cw,chh);
+  c.fillStyle='rgba(0,0,0,.28)';c.fillRect(0,0,cw,chh);
+  c.fillStyle='rgba(255,255,255,.12)';for(let i=0;i<40;i++){const x=(i*277)%cw,y=(i*541)%chh,r=6+(i*13)%18;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();}
+  c.textAlign='left';c.textBaseline='alphabetic';
+  c.font="400 52px 'Black Han Sans',sans-serif";c.fillStyle='#f2c14e';c.fillText('노가리의 꿈',70,120);
+  c.font="700 30px 'Noto Sans KR',sans-serif";c.fillStyle='rgba(255,255,255,.75)';c.fillText(Z.name+'에서',70,165);
+  c.textAlign='right';
+  if(info.best){c.font="400 50px 'Black Han Sans',sans-serif";c.fillStyle='#ff7ad9';c.fillText('내 최고 기록!',cw-70,120);}
+  else if(info.rank){c.font="400 64px 'Black Han Sans',sans-serif";c.fillStyle='#fff';c.fillText('#'+info.rank,cw-70,125);c.font="700 26px 'Noto Sans KR',sans-serif";c.fillStyle='rgba(255,255,255,.7)';c.fillText('이 폰 '+info.total+'판 중',cw-70,165);}
+  c.save();c.translate(cw/2,420);c.fillStyle='rgba(255,209,102,.14)';c.beginPath();c.ellipse(0,20,360,130,0,0,TAU);c.fill();c.rotate(-.16);
+  const main=ctx;ctx=c;const col=DRY[info.stage]||DRY[0];try{drawBody(0,0,150,1,{shape:'fish',col:col[0],bel:col[1]},{hero:true,dead:true});}catch(_){}ctx=main;c.restore();
+  c.textAlign='center';c.font="400 84px 'Black Han Sans',sans-serif";
+  const L=wrapLines(c,info.line,cw-140);let y=680-(L.length-1)*48;
+  for(const ln of L){c.lineWidth=14;c.strokeStyle='rgba(60,30,5,.85)';c.strokeText(ln,cw/2,y);c.fillStyle='#ffd166';c.fillText(ln,cw/2,y);y+=96;}
+  if(info.killer){c.font="700 34px 'Noto Sans KR',sans-serif";c.fillStyle='rgba(255,255,255,.85)';c.fillText(info.killer+'에게 잡아먹혀서…',cw/2,y-10);}
+  const py=880;c.fillStyle='rgba(0,20,40,.45)';c.beginPath();c.roundRect(60,py,cw-120,330,32);c.fill();
+  c.font="700 30px 'Noto Sans KR',sans-serif";c.fillStyle='rgba(255,255,255,.7)';c.fillText('점수',cw/2,py+60);
+  c.font="400 118px 'Black Han Sans',sans-serif";c.fillStyle='#fff';c.fillText(info.score.toLocaleString(),cw/2,py+170);
+  const st=[['도달',STAGES[info.stage].name],['버틴 시간',Math.floor(info.time/60)+'분 '+String(Math.floor(info.time%60)).padStart(2,'0')+'초'],['먹은 생물',info.eaten+'마리'],['최고 콤보',info.combo+' HIT']];
+  st.forEach(([k2,v],i)=>{const x=60+(cw-120)*(i+.5)/4;c.font="700 26px 'Noto Sans KR',sans-serif";c.fillStyle='rgba(255,255,255,.65)';c.fillText(k2,x,py+235);c.font="400 40px 'Black Han Sans',sans-serif";c.fillStyle='#ffe29a';let v2=v;while(c.measureText(v2).width>(cw-120)/4-16&&c.font.indexOf('40px')>0){c.font="400 32px 'Black Han Sans',sans-serif";}c.fillText(v2,x,py+290);});
+  if(info.name){c.font="700 30px 'Noto Sans KR',sans-serif";c.fillStyle='rgba(255,255,255,.8)';c.fillText('플레이어 '+info.name,cw/2,1258);}
+  c.font="700 28px 'Noto Sans KR',sans-serif";c.fillStyle='rgba(255,255,255,.6)';c.fillText('서부시장 노가리집  ·  '+GAME_URL,cw/2,1305);
+  return cv2.toDataURL('image/png');
+}
+let cardInfo=null;
+function renderCard(){if(!cardInfo)return;try{cardURL=makeCard(cardInfo);$('cardImg').src=cardURL;}catch(_){}}
+async function shareCard(){
+  if(!cardURL)return;const txt='노가리의 꿈 '+cardInfo.score.toLocaleString()+'점! '+cardInfo.line+'\nhttps://'+GAME_URL;
+  try{const blob=await (await fetch(cardURL)).blob();const file=new File([blob],'nogari-dream.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:txt});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+  try{const a=document.createElement('a');a.href=cardURL;a.download='nogari-dream.png';document.body.appendChild(a);a.click();a.remove();$('shareNote').textContent='카드를 저장했어요. 안 보이면 카드를 길게 눌러 저장하세요.';}catch(_){$('shareNote').textContent='카드를 길게 눌러 저장하세요.';}
+}
+$('shareB').addEventListener('click',shareCard);
 function showOver(){
   state='dead';$('flash').style.opacity=0;
   const i=stageOf(p.r);
@@ -1211,7 +1250,10 @@ function showOver(){
     list.push({n:nm||'익명',s:score,st:i,t:lastSaved});list.sort((x,y)=>y.s-x.s);
     storeOk=saveLB(list.slice(0,50));
   }
-  renderLB($('lb2'),lastSaved);$('over').hidden=false;
+  const L2=loadLB();const rk=lastSaved>0?L2.findIndex(r=>r.t===lastSaved)+1:0;
+  cardInfo={line:$('deadT').textContent,killer,score,stage:i,zone:zi,time:el,eaten:eatenN,combo:maxCombo,rank:rk,total:L2.length,best:rk===1&&L2.length>1,name:nm};
+  $('cardImg').src='';const fontsReady=(document.fonts&&document.fonts.ready)?document.fonts.ready:Promise.resolve();fontsReady.then(renderCard);
+  renderLB($('lb2'),lastSaved);$('over').hidden=false;$('over').firstElementChild.scrollTop=0;
   $('saveNote').textContent=score<=0?'':storeOk?'기록은 자동으로 저장됐어요. 이름만 바꿀 수 있어요.':'이 화면에서는 기기에 저장이 안 돼요. 게임을 닫으면 기록이 사라져요.';
 }
 let memName='',storeOk=true;
@@ -1222,6 +1264,7 @@ $('saveF').addEventListener('submit',e=>{
   const list=loadLB();const me=list.find(r=>r.t===lastSaved);if(me)me.n=n;
   storeOk=saveLB(list);
   $('saveB').textContent=storeOk?'저장됨':'임시 저장';$('saveB').disabled=true;
+  if(cardInfo){cardInfo.name=n;renderCard();}
   renderLB($('lb2'),lastSaved);
 });
 $('start').addEventListener('click',startGame);
