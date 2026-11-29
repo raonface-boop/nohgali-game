@@ -68,6 +68,11 @@ ol li .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 ol li .t{opacity:.65;font-size:13px;white-space:nowrap}
 ol li .s{font-weight:900;white-space:nowrap;text-align:right;min-width:64px}
 .empty{opacity:.6;font-size:14px;padding:10px 0;text-align:left}
+.lbh{display:flex;align-items:center;justify-content:space-between}
+.tabs{display:flex;gap:4px}
+.tabs button{min-height:30px;height:30px;padding:0 10px;font-size:13px;border-radius:15px;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25)}
+.tabs button.on{background:#f2c14e;color:#3a2405;border-color:#f2c14e}
+ol li.gap{justify-content:center;opacity:.5;border:0;padding:2px}
 .fine{font-size:12px;opacity:.6;margin-top:10px}
 .btns{display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap}
 .ib{pointer-events:auto;width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;background:rgba(10,40,70,.55);color:#fff;font-size:15px;border:2px solid rgba(255,255,255,.35)}
@@ -102,9 +107,9 @@ ol li .s{font-weight:900;white-space:nowrap;text-align:right;min-width:64px}
     </div>
     <button id="start">시작하기</button>
     <div class="btns" style="margin-top:10px"><button id="dexB" class="ghost">생선 도감</button></div>
-    <div class="lbt">이 기기 순위 TOP 10</div>
+    <div class="lbt lbh"><span>순위</span><span class="tabs"><button type="button" data-p="day">오늘</button><button type="button" data-p="week" class="on">이번 주</button><button type="button" data-p="month">이번 달</button></span></div>
     <ol id="lb1"></ol>
-    <p class="fine">점수는 이 휴대폰·PC 안에만 저장돼요.</p>
+    <p class="fine" id="lbNote1"></p>
   </div>
 </div>
 
@@ -132,12 +137,13 @@ ol li .s{font-weight:900;white-space:nowrap;text-align:right;min-width:64px}
     <div class="big" id="final">0</div>
     <p class="sub" id="deadS">명태까지 컸어요</p>
     <form id="saveF" class="row">
-      <input id="nm" maxlength="10" placeholder="이름 (최대 10자)" autocomplete="off">
+      <input id="nm" maxlength="10" placeholder="이름 넣고 순위 올리기" autocomplete="off">
       <button id="saveB" type="submit">기록</button>
     </form>
     <p class="fine" id="saveNote"></p>
-    <div class="lbt">이 기기 순위 TOP 10</div>
+    <div class="lbt lbh"><span>순위</span><span class="tabs"><button type="button" data-p="day">오늘</button><button type="button" data-p="week" class="on">이번 주</button><button type="button" data-p="month">이번 달</button></span></div>
     <ol id="lb2"></ol>
+    <p class="fine" id="lbNote2"></p>
     <div class="btns">
       <button id="home" class="ghost">처음으로</button>
     </div>
@@ -693,7 +699,7 @@ function eat(e){
   const mult=(1+Math.min(combo-1,9)*.1)*(frenzy>0?2:1);
   const pts=Math.round(e.r*3*(k.bonus||1)*(e.event?3:1)*mult);
   score+=pts;
-  while(passList.length&&score>passList[0].s){const r=passList.shift();if(!passList.length||passList[0].rank!==r.rank){banner={txt:r.rank===1?'이 폰 최고 기록 돌파!':r.rank+'위 기록 추월!',l:1.8,col:r.rank===1?'#ff7ad9':'#7fe3ff'};SFX.chance();}}
+  while(passList.length&&score>passList[0].s){const r=passList.shift();if(!passList.length||passList[0].rank!==r.rank){banner=r.name!==undefined?{txt:r.rank===1?'이번 주 1위 등극!':(r.name==='익명'?'':r.name+'님 추월! ')+'주간 '+r.rank+'위',l:1.8,col:r.rank===1?'#ff7ad9':'#7fe3ff'}:{txt:r.rank===1?'이 폰 최고 기록 돌파!':r.rank+'위 기록 추월!',l:1.8,col:r.rank===1?'#ff7ad9':'#7fe3ff'};SFX.chance();}}
   if(k.id&&!dex.has(k.id)&&FACT[k.id]){dex.add(k.id);saveDex();floats.push({x:e.x,y:e.y-e.r*1.8,txt:'도감 등록! '+k.name,l:1.8});dexToast=2;}
   const gk=lerp(.34,.16,clamp((p.r-14)/50,0,1))*[1,.33,.35,.55,.75][zi];p.r=Math.min(480,Math.sqrt(p.r*p.r+e.r*e.r*gk));
   floats.push({x:e.x,y:e.y-e.r,txt:(k.bonus||e.event?k.name+' ':'')+'+'+pts,l:1.1});
@@ -1161,8 +1167,60 @@ function renderLB(el,hl){
   });
 }
 
+// ---------- 서버 순위 (Supabase) ----------
+const SB_URL='https://aourlfgsklbhehzkiymj.supabase.co/rest/v1/scores',SB_KEY='sb_publishable_IiXhSjHVbPkE3gxlIMv53w_CC-Hzhz9';
+const BAD=/시발|씨발|ㅅㅂ|병신|ㅂㅅ|좆|존나|개새|새끼|섹스|보지|자지|느금|니미|애미|애비|fuck|shit/i;
+function cleanName(n){n=String(n||'').replace(/[<>]/g,'').trim().slice(0,10);return !n||BAD.test(n.replace(/\s/g,''))?'익명':n;}
+let lbPeriod='week',pending=null,boardCache={};
+function periodStart(per){const k=new Date(Date.now()+9*3600e3);let t=Date.UTC(k.getUTCFullYear(),k.getUTCMonth(),per==='month'?1:k.getUTCDate());if(per==='week')t-=((k.getUTCDay()+6)%7)*864e5;return new Date(t-9*3600e3).toISOString();}
+async function fetchBoard(per,force){
+  const c=boardCache[per];if(!force&&c&&Date.now()-c.t<20000)return c.list;
+  const u=SB_URL+'?select=name,score,stage&created_at=gte.'+encodeURIComponent(periodStart(per))+'&order=score.desc&limit=500';
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),6000);
+  try{const r=await fetch(u,{headers:{apikey:SB_KEY},signal:ctl.signal});if(!r.ok)throw new Error('http '+r.status);
+    const raw=await r.json(),seen=new Set(),list=[];
+    for(const x of raw){if(x.name!=='익명'){if(seen.has(x.name))continue;seen.add(x.name);}list.push({n:x.name,s:x.score,st:x.stage});}
+    boardCache[per]={t:Date.now(),list,full:raw.length>=500};return list;}
+  finally{clearTimeout(to);}
+}
+function withMe(list,me){if(!me)return list.slice();let a=list.slice();const j=a.findIndex(r=>r.n===me.n&&r.s===me.s);if(j>=0)a.splice(j,1);a=a.filter(r=>!(me.n!=='익명'&&r.n===me.n&&r.s<=me.s));if(me.n!=='익명'&&a.some(r=>r.n===me.n))return a;a.push(me);a.sort((x,y)=>y.s-x.s);return a;}
+function liRow(r,i,isMe){const li=document.createElement('li');if(isMe)li.className='me';
+  const k=document.createElement('span');k.className='k';k.textContent=i+1;
+  const n=document.createElement('span');n.className='n';n.textContent=String(r.n||'익명')+(isMe?' (나)':'');
+  const st=document.createElement('span');st.className='t';st.textContent=STAGES[r.st]?STAGES[r.st].name:'';
+  const sc=document.createElement('span');sc.className='s';sc.textContent=Number(r.s||0).toLocaleString();
+  li.append(k,n,st,sc);return li;}
+async function renderBoard(elId,noteId,me){
+  const el=$(elId),note=$(noteId);
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.p===lbPeriod));
+  if(!el.childElementCount){const d=document.createElement('div');d.className='empty';d.textContent='순위 불러오는 중…';el.appendChild(d);}
+  try{
+    const per=lbPeriod,list=withMe(await fetchBoard(per),me);if(per!==lbPeriod)return;
+    el.textContent='';
+    if(!list.length){const d=document.createElement('div');d.className='empty';d.textContent='아직 기록이 없어요. 첫 1등이 되어보세요!';el.appendChild(d);}
+    const mi=me?list.indexOf(me):-1;
+    list.slice(0,10).forEach((r,i)=>el.appendChild(liRow(r,i,i===mi)));
+    if(mi>=10){const g=document.createElement('li');g.className='gap';g.textContent='⋯';el.appendChild(g);el.appendChild(liRow(me,mi,true));}
+    note.textContent='전국 순위 · 같은 이름은 최고 기록 하나만 보여요';
+  }catch(_){
+    renderLB(el,lastSaved);note.textContent='전국 순위를 못 불러와서 이 기기 순위를 보여드려요.';
+  }
+}
+function boardRefresh(){if(!$('menu').hidden)renderBoard('lb1','lbNote1');if(!$('over').hidden)renderBoard('lb2','lbNote2',pending&&!pending.sent?pending.me:myRow);}
+let myRow=null;
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{lbPeriod=b.dataset.p;boardRefresh();}));
+function flushPending(){
+  if(!pending||pending.sent)return;pending.sent=true;
+  const body=JSON.stringify({name:pending.me.n,score:pending.me.s,stage:pending.me.st,secs:pending.secs});
+  try{fetch(SB_URL,{method:'POST',keepalive:true,headers:{apikey:SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body}).then(()=>{boardCache={};}).catch(()=>{});}catch(_){}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushPending();});
+window.addEventListener('pagehide',flushPending);
+async function serverRank(me){try{const list=withMe(await fetchBoard('week',true),me);const i=list.indexOf(me);return i>=0?i+1:0;}catch(_){return 0;}}
+
 // ---------- 화면 전환 ----------
-function startGame(){ac();newGame();passList=loadLB().slice(0,10).map((r,i)=>({s:Number(r.s)||0,rank:i+1})).filter(r=>r.s>0).reverse();state='play';SFX.start();stopMusic();music.target='calm';music.mode='calm';setTimeout(()=>{if(state==='play')startMusic();},500);$('pauseOv').hidden=true;const lb=loadLB();$('best').textContent=lb.length?'최고 '+Number(lb[0].s||0).toLocaleString():'';$('menu').hidden=true;$('over').hidden=true;$('hud').hidden=false;pad.id=null;pad.dx=0;liftId=null;}
+function startGame(){flushPending();ac();newGame();passList=loadLB().slice(0,10).map((r,i)=>({s:Number(r.s)||0,rank:i+1})).filter(r=>r.s>0).reverse();
+  fetchBoard('week').then(list=>{let my='';try{my=localStorage.getItem(KEY+'-name')||'';}catch(_){}const L=list.slice(0,30).map((r,i)=>({s:r.s,rank:i+1,name:r.n})).filter(r=>r.s>score&&!(my&&r.n===my));if(L.length&&state==='play')passList=L.reverse();}).catch(()=>{});state='play';SFX.start();stopMusic();music.target='calm';music.mode='calm';setTimeout(()=>{if(state==='play')startMusic();},500);$('pauseOv').hidden=true;const lb=loadLB();$('best').textContent=lb.length?'최고 '+Number(lb[0].s||0).toLocaleString():'';$('menu').hidden=true;$('over').hidden=true;$('hud').hidden=false;pad.id=null;pad.dx=0;liftId=null;}
 function togglePause(){
   if(state==='play'&&p.alive){state='pause';$('pauseOv').hidden=false;stopMusic();}
   else if(state==='pause'){state='play';$('pauseOv').hidden=true;last=performance.now();startMusic();}
@@ -1218,7 +1276,8 @@ function makeCard(info){
   c.font="400 52px 'Black Han Sans',sans-serif";c.fillStyle='#f2c14e';c.fillText('노가리의 꿈',70,120);
   c.font="700 30px 'Noto Sans KR',sans-serif";c.fillStyle='rgba(255,255,255,.75)';c.fillText(Z.name+'에서',70,165);
   c.textAlign='right';
-  if(info.best){c.font="400 50px 'Black Han Sans',sans-serif";c.fillStyle='#ff7ad9';c.fillText('내 최고 기록!',cw-70,120);}
+  if(info.srank){const one=info.srank===1;c.font="400 64px 'Black Han Sans',sans-serif";c.fillStyle=one?'#ff7ad9':'#fff';c.fillText(one?'1위!':'#'+info.srank,cw-70,125);c.font="700 26px 'Noto Sans KR',sans-serif";c.fillStyle='rgba(255,255,255,.75)';c.fillText('이번 주 전체 순위',cw-70,165);}
+  else if(info.best){c.font="400 50px 'Black Han Sans',sans-serif";c.fillStyle='#ff7ad9';c.fillText('내 최고 기록!',cw-70,120);}
   else if(info.rank){c.font="400 64px 'Black Han Sans',sans-serif";c.fillStyle='#fff';c.fillText('#'+info.rank,cw-70,125);c.font="700 26px 'Noto Sans KR',sans-serif";c.fillStyle='rgba(255,255,255,.7)';c.fillText('이 폰 '+info.total+'판 중',cw-70,165);}
   c.save();c.translate(cw/2,420);c.fillStyle='rgba(255,209,102,.14)';c.beginPath();c.ellipse(0,20,360,130,0,0,TAU);c.fill();c.rotate(-.16);
   const main=ctx;ctx=c;const col=DRY[info.stage]||DRY[0];try{drawBody(0,0,150,1,{shape:'fish',col:col[0],bel:col[1]},{hero:true,dead:true});}catch(_){}ctx=main;c.restore();
@@ -1277,8 +1336,11 @@ function showOver(){
   const L2=loadLB();const rk=lastSaved>0?L2.findIndex(r=>r.t===lastSaved)+1:0;
   cardInfo={line:$('deadT').textContent,killer,score,stage:i,zone:zi,time:el,eaten:eatenN,combo:maxCombo,rank:rk,total:L2.length,best:rk===1&&L2.length>1,name:nm};
   $('cardImg').src='';const fontsReady=(document.fonts&&document.fonts.ready)?document.fonts.ready:Promise.resolve();fontsReady.then(renderCard);
-  renderLB($('lb2'),lastSaved);$('over').hidden=false;$('over').firstElementChild.scrollTop=0;
-  $('saveNote').textContent=score<=0?'':storeOk?'기록은 자동으로 저장됐어요. 이름만 바꿀 수 있어요.':'이 화면에서는 기기에 저장이 안 돼요. 게임을 닫으면 기록이 사라져요.';
+  myRow=null;pending=null;
+  if(score>0&&el>=5){myRow={n:cleanName(nm),s:score,st:i};pending={me:myRow,secs:Math.round(el),sent:false};
+    serverRank(myRow).then(rk=>{if(rk&&cardInfo&&cardInfo.score===score){cardInfo.srank=rk;renderCard();}});}
+  $('lb2').textContent='';$('over').hidden=false;$('over').firstElementChild.scrollTop=0;renderBoard('lb2','lbNote2',myRow);
+  $('saveNote').textContent=score<=0?'':nm?'이름 바꾸려면 고쳐서 저장하세요. 다시 하기를 누르면 전국 순위에 올라가요.':'이름을 넣고 저장하면 전국 순위에 이름이 올라가요.';
 }
 let memName='',storeOk=true;
 $('saveF').addEventListener('submit',e=>{
@@ -1289,13 +1351,14 @@ $('saveF').addEventListener('submit',e=>{
   storeOk=saveLB(list);
   $('saveB').textContent=storeOk?'저장됨':'임시 저장';$('saveB').disabled=true;
   if(cardInfo){cardInfo.name=n;renderCard();}
-  renderLB($('lb2'),lastSaved);
+  if(myRow){myRow.n=cleanName(n);if(pending&&!pending.sent){flushPending();$('saveNote').textContent='전국 순위에 올렸어요!';}}
+  boardRefresh();
 });
 $('start').addEventListener('click',startGame);
 $('again').addEventListener('click',startGame);
-$('home').addEventListener('click',()=>{stopMusic();state='menu';$('flash').style.opacity=0;$('over').hidden=true;$('hud').hidden=true;renderLB($('lb1'));$('menu').hidden=false;newGame();});
+$('home').addEventListener('click',()=>{flushPending();stopMusic();state='menu';$('flash').style.opacity=0;$('over').hidden=true;$('hud').hidden=true;$('menu').hidden=false;setTimeout(()=>renderBoard('lb1','lbNote1'),700);newGame();});
 
-newGame();renderLB($('lb1'));
+newGame();renderBoard('lb1','lbNote1');
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(state!=='pause')update(dt);draw();hud();requestAnimationFrame(loop);}
 document.addEventListener('visibilitychange',()=>{last=performance.now();});
