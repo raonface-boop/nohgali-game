@@ -1209,13 +1209,30 @@ async function renderBoard(elId,noteId,me){
 function boardRefresh(){if(!$('menu').hidden)renderBoard('lb1','lbNote1');if(!$('over').hidden)renderBoard('lb2','lbNote2',pending&&!pending.sent?pending.me:myRow);}
 let myRow=null;
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{lbPeriod=b.dataset.p;boardRefresh();}));
-function flushPending(){
-  if(!pending||pending.sent)return;pending.sent=true;
-  const body=JSON.stringify({name:pending.me.n,score:pending.me.s,stage:pending.me.st,secs:pending.secs});
-  try{fetch(SB_URL,{method:'POST',keepalive:true,headers:{apikey:SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body}).then(()=>{boardCache={};}).catch(()=>{});}catch(_){}
+// 못 보낸 기록은 기기에 쌓아뒀다가 다음에 다시 보냄
+const QKEY='nogari-sendq';
+function loadQ(){try{return JSON.parse(localStorage.getItem(QKEY)||'[]')||[];}catch(_){return [];}}
+function saveQ(q){try{localStorage.setItem(QKEY,JSON.stringify(q.slice(-20)));}catch(_){}}
+let sending=false,lastSendErr='';
+async function sendQ(leaving){
+  if(sending)return;const q=loadQ();if(!q.length)return;sending=true;
+  try{
+    const r=await fetch(SB_URL,{method:'POST',keepalive:!!leaving,headers:{apikey:SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(q)});
+    if(r.ok||(r.status>=400&&r.status<500&&r.status!==401&&r.status!==403&&r.status!==429)){saveQ([]);boardCache={};lastSendErr=r.ok?'':'거부됨 '+r.status;}
+    else lastSendErr='오류 '+r.status;
+    if(!r.ok){let t='';try{t=(await r.text()).slice(0,120);}catch(_){}console.warn('순위 저장 실패',r.status,t);}
+  }catch(e){lastSendErr='연결 실패';}
+  finally{sending=false;}
+  if(!$('over').hidden&&lastSendErr)$('saveNote').textContent='전국 순위에 못 올렸어요 ('+lastSendErr+'). 다음 판에 다시 시도해요.';
+  if(!lastSendErr)boardRefresh();
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushPending();});
-window.addEventListener('pagehide',flushPending);
+function flushPending(leaving){
+  if(pending&&!pending.sent){pending.sent=true;const q=loadQ();q.push({name:pending.me.n,score:pending.me.s,stage:pending.me.st,secs:pending.secs});saveQ(q);}
+  sendQ(leaving===true);
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushPending(true);});
+window.addEventListener('pagehide',()=>flushPending(true));
+setTimeout(()=>sendQ(),1500);
 async function serverRank(me){try{const list=withMe(await fetchBoard('week',true),me);const i=list.indexOf(me);return i>=0?i+1:0;}catch(_){return 0;}}
 
 // ---------- 화면 전환 ----------
@@ -1351,7 +1368,7 @@ $('saveF').addEventListener('submit',e=>{
   storeOk=saveLB(list);
   $('saveB').textContent=storeOk?'저장됨':'임시 저장';$('saveB').disabled=true;
   if(cardInfo){cardInfo.name=n;renderCard();}
-  if(myRow){myRow.n=cleanName(n);if(pending&&!pending.sent){flushPending();$('saveNote').textContent='전국 순위에 올렸어요!';}}
+  if(myRow){myRow.n=cleanName(n);if(pending&&!pending.sent){$('saveNote').textContent='전국 순위에 올리는 중…';flushPending();setTimeout(()=>{if(!lastSendErr&&!loadQ().length)$('saveNote').textContent='전국 순위에 올렸어요!';},1800);}}
   boardRefresh();
 });
 $('start').addEventListener('click',startGame);
