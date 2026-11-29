@@ -82,7 +82,7 @@ ol li .s{font-weight:900;white-space:nowrap;text-align:right;min-width:64px}
 <div id="hud" hidden>
   <div class="score"><small>점수</small><span id="sc">0</span><span class="best" id="best"></span></div>
   <div class="stage">
-    <div class="tools"><button class="ib" id="snd" aria-label="소리">소리</button><button class="ib" id="pau" aria-label="일시정지">II</button></div>
+    <div class="tools"><button class="ib" id="vib" aria-label="진동" hidden>진동</button><button class="ib" id="snd" aria-label="소리">소리</button><button class="ib" id="pau" aria-label="일시정지">II</button></div>
     <b id="stn">노가리</b><span class="zn" id="zn"></span><div class="bar"><i id="stb"></i></div>
   </div>
 </div>
@@ -452,6 +452,10 @@ $('snd').addEventListener('click',()=>{
   if(soundMode!==2)SFX.eat();
 });
 syncSnd();
+let vibOn=true;try{vibOn=localStorage.getItem('nogari-vib')!=='off';}catch(_){}
+function syncVib(){const b=$('vib');b.hidden=!navigator.vibrate;b.style.opacity=vibOn?1:.6;b.textContent=vibOn?'진동':'진동끔';b.style.fontSize=vibOn?'':'12px';}
+$('vib').addEventListener('click',()=>{vibOn=!vibOn;try{localStorage.setItem('nogari-vib',vibOn?'on':'off');}catch(_){}syncVib();buzz(40);});
+syncVib();
 
 // ---------- 생성 ----------
 function newGame(){
@@ -513,7 +517,7 @@ function spawnEvent(second){
   e.event=true;e.home=hunt?0:2.4+od;e.sp=pMax()*(deep?.9:.82);
   fish.push(e);
   banner={txt:hunt?(k.name+' 사냥 기회!'):('⚠ '+k.name+' 출현!'+(second?' 양쪽에서!':'')),l:2.4,col:hunt?'#7cf29a':'#ff5a5a'};
-  if(hunt)SFX.chance();else{flash=2.2;deep?SFX.orca():SFX.siren();}
+  if(hunt)SFX.chance();else{flash=2.2;deep?SFX.orca():SFX.siren();buzz([90,110,90,110,90]);}
 }
 let lastSide=1;
 
@@ -678,7 +682,7 @@ function update(dt){
   const cc=Math.floor(cam.x/CH);for(const key of chunks.keys())if(Math.abs(key-cc)>8)chunks.delete(key);
   $('flash').style.opacity=flash>0?(.55+.45*Math.sin(t*14))*Math.min(1,flash):0;
 }
-function buzz(ms){try{if(navigator.vibrate)navigator.vibrate(ms);}catch(_){}}
+function buzz(ms){if(!vibOn)return;try{if(navigator.vibrate)navigator.vibrate(ms);}catch(_){}}
 function eat(e){
   const before=stageOf(p.r),k=e.k;
   if(k.item){p.conch=8;banner={txt:'왕소라! 8초 무적',l:2,col:'#ffe08a'};SFX.chance();buzz(60);
@@ -695,13 +699,13 @@ function eat(e){
   floats.push({x:e.x,y:e.y-e.r,txt:(k.bonus||e.event?k.name+' ':'')+'+'+pts,l:1.1});
   for(let j=0;j<7;j++)parts.push({x:e.x,y:e.y,vx:rnd(-70,70),vy:rnd(-80,10),r:rnd(2,5),l:.5});
   const after=stageOf(p.r);
-  if(after>before){banner={txt:ro(STAGES[after].name)+' 성장!',l:2,col:'#f2c14e'};SFX.grow(after);duckFor(after>=5?1.8:1.1);const nz=zoneOf(after);if(nz!==zi&&!zfx)zfx={t:1.6,to:nz,done:false};}
+  if(after>before){banner={txt:ro(STAGES[after].name)+' 성장!',l:2,col:'#f2c14e'};SFX.grow(after);buzz(after>=5?[50,70,90]:[30,60,45]);duckFor(after>=5?1.8:1.1);const nz=zoneOf(after);if(nz!==zi&&!zfx)zfx={t:1.6,to:nz,done:false};}
   else if(k.bonus||e.event)SFX.bonus();else SFX.eat();
 }
 let killer='',eatenN=0,maxCombo=0,cardURL='';
 function die(e){
   killer=e?e.k.name:'';
-  p.alive=false;deadTimer=1.3;stopMusic();SFX.die();
+  p.alive=false;deadTimer=1.3;stopMusic();SFX.die();buzz([120,60,400]);
   banner={txt:'꿀꺽!',l:1.3,col:'#ff5a5a'};
   for(let j=0;j<18;j++)parts.push({x:p.x,y:p.y,vx:rnd(-120,120),vy:rnd(-140,40),r:rnd(2,6),l:.9});
 }
