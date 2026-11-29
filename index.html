@@ -56,6 +56,8 @@ input{flex:1;font:inherit;font-size:16px;min-height:48px;border-radius:12px;bord
 .dx p{font-size:13px;line-height:1.45;opacity:.85;margin-top:2px}
 .dx.no b{opacity:.5}
 .card:has(#cardImg){padding-top:14px}
+#close{margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(242,193,78,.14);border:1px solid rgba(242,193,78,.45);text-align:center;font-weight:900;font-size:17px;line-height:1.5;color:#ffe08a}
+#close b{color:#fff}
 #cardImg{display:block;width:100%;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.45);user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
 #over #deadPic,#over #deadT,#over #cause,#over #final,#over #deadS{display:none}
 .big{font-family:'Black Han Sans',sans-serif;font-size:40px;line-height:1.1;margin:6px 0 2px}
@@ -129,6 +131,7 @@ ol li.gap{justify-content:center;opacity:.5;border:0;padding:2px}
 <div class="ov" id="over" hidden>
   <div class="card">
     <img id="cardImg" alt="자랑 카드">
+    <div id="close" hidden></div>
     <div class="btns" style="margin-top:10px;flex-wrap:nowrap"><button id="again" class="ghost" style="flex:1;padding:0 10px">다시 하기</button><button id="shareB" style="flex:1.4;padding:0 10px">자랑하기</button></div>
     <p class="fine" id="shareNote">버튼이 안 되면 카드를 길게 눌러 저장하세요.</p>
     <canvas id="deadPic" width="480" height="200"></canvas>
@@ -1357,6 +1360,14 @@ function showOver(){
   if(score>0&&el>=5){myRow={n:cleanName(nm),s:score,st:i};pending={me:myRow,secs:Math.round(el),sent:false};
     serverRank(myRow).then(rk=>{if(rk&&cardInfo&&cardInfo.score===score){cardInfo.srank=rk;renderCard();}});}
   $('lb2').textContent='';$('over').hidden=false;$('over').firstElementChild.scrollTop=0;renderBoard('lb2','lbNote2',myRow);
+  {const cur=STAGES[i],nx=STAGES[i+1],lines=[];const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+    if(nx){const pc=Math.floor(clamp((p.r-cur.r)/(nx.r-cur.r),0,.99)*100);if(pc>=40)lines.push(esc(nx.name)+'까지 <b>'+pc+'%</b> 왔었어요!');}
+    const cl=$('close');cl.hidden=!lines.length;cl.innerHTML=lines.join('<br>');
+    if(score>0)fetchBoard('week').then(list=>{if(!$('close')||state!=='dead')return;const top=list[0];let t='';
+      if(!top||score>top.s)t='🏆 <b>이번 주 1등!</b> 다들 따라와 보라고 자랑하세요';
+      else if(score===top.s)t='이번 주 1등과 <b>동점</b>이에요!';
+      else{const nm2=myRow&&top.n===myRow.n&&top.n!=='익명'?'내 최고 기록':esc(top.n)+'님';t='이번 주 1등 '+nm2+'까지 <b>'+(top.s-score).toLocaleString()+'점</b>!';}
+      lines.unshift(t);cl.innerHTML=lines.join('<br>');cl.hidden=false;}).catch(()=>{});}
   $('saveNote').textContent=score<=0?'':nm?'이름 바꾸려면 고쳐서 저장하세요. 다시 하기를 누르면 전국 순위에 올라가요.':'이름을 넣고 저장하면 전국 순위에 이름이 올라가요.';
 }
 let memName='',storeOk=true;
