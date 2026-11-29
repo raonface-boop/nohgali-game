@@ -517,7 +517,7 @@ function spawnEvent(second){
   e.event=true;e.home=hunt?0:2.4+od;e.sp=pMax()*(deep?.9:.82);
   fish.push(e);
   banner={txt:hunt?(k.name+' 사냥 기회!'):('⚠ '+k.name+' 출현!'+(second?' 양쪽에서!':'')),l:2.4,col:hunt?'#7cf29a':'#ff5a5a'};
-  if(hunt)SFX.chance();else{flash=2.2;deep?SFX.orca():SFX.siren();buzz([90,110,90,110,90]);}
+  if(hunt)SFX.chance();else{flash=2.2;deep?SFX.orca():SFX.siren();buzz([160,90,160,90,160]);}
 }
 let lastSide=1;
 
@@ -649,7 +649,7 @@ function update(dt){
     if(state==='play'&&p.alive){
       const er=e.r*(1+.35*e.puff);
       if((small||k.item)&&dist<p.r*.9+e.r*.3){eat(e);e.gone=true;fish.splice(i,1);continue;}
-      if(big&&!k.passive&&p.conch>0&&dist<er*.7+p.r*.35){const ux=dx/dist,uy=dy/dist;p.vx=ux*320;p.vy=uy*320;if(el-(p.bumpT||-9)>.35){p.bumpT=el;SFX.lift();buzz(25);for(let j=0;j<6;j++)parts.push({x:p.x+ux*p.r,y:p.y+uy*p.r,vx:rnd(-80,80),vy:rnd(-80,20),r:rnd(2,4),l:.4,c:'#ffe08a'});}}
+      if(big&&!k.passive&&p.conch>0&&dist<er*.7+p.r*.35){const ux=dx/dist,uy=dy/dist;p.vx=ux*320;p.vy=uy*320;if(el-(p.bumpT||-9)>.35){p.bumpT=el;SFX.lift();buzz(50);for(let j=0;j<6;j++)parts.push({x:p.x+ux*p.r,y:p.y+uy*p.r,vx:rnd(-80,80),vy:rnd(-80,20),r:rnd(2,4),l:.4,c:'#ffe08a'});}}
       else if(big&&!k.passive&&p.inv<=0&&dist<er*.7+p.r*.35){die(e);}
       else if(big&&k.passive&&k.shape!=='turtle'&&dist<er*.6+p.r*.4){const ux=dx/dist,uy=dy/dist;p.vx=ux*220;p.vy=uy*220;}
     }
@@ -685,10 +685,10 @@ function update(dt){
 function buzz(ms){if(!vibOn)return;try{if(navigator.vibrate)navigator.vibrate(ms);}catch(_){}}
 function eat(e){
   const before=stageOf(p.r),k=e.k;
-  if(k.item){p.conch=8;banner={txt:'왕소라! 8초 무적',l:2,col:'#ffe08a'};SFX.chance();buzz(60);
+  if(k.item){p.conch=8;banner={txt:'왕소라! 8초 무적',l:2,col:'#ffe08a'};SFX.chance();buzz(110);
     for(let j=0;j<12;j++)parts.push({x:e.x,y:e.y,vx:rnd(-90,90),vy:rnd(-110,0),r:rnd(2,5),l:.7});return;}
   combo=el-lastEat<1.6?combo+1:1;lastEat=el;comboShow=1;eatenN++;maxCombo=Math.max(maxCombo,combo);
-  if(combo>=2)buzz(combo>=10?[40,30,70]:Math.min(12+combo*4,45));
+  if(combo>=2)buzz(combo>=10?[70,40,140]:Math.min(25+combo*7,90));
   if(combo===10){frenzy=8;banner={txt:'노가리 타임! 점수 2배',l:2.2,col:'#ffcf3a'};SFX.grow(1);}
   const mult=(1+Math.min(combo-1,9)*.1)*(frenzy>0?2:1);
   const pts=Math.round(e.r*3*(k.bonus||1)*(e.event?3:1)*mult);
@@ -699,13 +699,13 @@ function eat(e){
   floats.push({x:e.x,y:e.y-e.r,txt:(k.bonus||e.event?k.name+' ':'')+'+'+pts,l:1.1});
   for(let j=0;j<7;j++)parts.push({x:e.x,y:e.y,vx:rnd(-70,70),vy:rnd(-80,10),r:rnd(2,5),l:.5});
   const after=stageOf(p.r);
-  if(after>before){banner={txt:ro(STAGES[after].name)+' 성장!',l:2,col:'#f2c14e'};SFX.grow(after);buzz(after>=5?[50,70,90]:[30,60,45]);duckFor(after>=5?1.8:1.1);const nz=zoneOf(after);if(nz!==zi&&!zfx)zfx={t:1.6,to:nz,done:false};}
+  if(after>before){banner={txt:ro(STAGES[after].name)+' 성장!',l:2,col:'#f2c14e'};SFX.grow(after);buzz(after>=5?[90,70,90,70,180]:[70,70,110]);duckFor(after>=5?1.8:1.1);const nz=zoneOf(after);if(nz!==zi&&!zfx)zfx={t:1.6,to:nz,done:false};}
   else if(k.bonus||e.event)SFX.bonus();else SFX.eat();
 }
 let killer='',eatenN=0,maxCombo=0,cardURL='';
 function die(e){
   killer=e?e.k.name:'';
-  p.alive=false;deadTimer=1.3;stopMusic();SFX.die();buzz([120,60,400]);
+  p.alive=false;deadTimer=1.3;stopMusic();SFX.die();buzz([220,80,650]);
   banner={txt:'꿀꺽!',l:1.3,col:'#ff5a5a'};
   for(let j=0;j<18;j++)parts.push({x:p.x,y:p.y,vx:rnd(-120,120),vy:rnd(-140,40),r:rnd(2,6),l:.9});
 }
