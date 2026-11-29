@@ -158,15 +158,15 @@ const hash=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)
 const noise=x=>{const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);return lerp(hash(i),hash(i+1),u);};
 const ZONES=[
   {name:'얕은 연안',lift:900,col:'#ffe08a',water:[[0,[146,216,240]],[700,[98,178,224]],[1600,[56,126,182]],[2400,[28,76,130]],[3200,[12,38,76]]],sand:['#e6cd96','#9c8659'],mount:.45,jag:.6,coral:3,big:0,kelp:.35,weeds:9,rocks:3,
-    kinds:['anchovy','sardine','squirt','jelly','mackerel','bream','puffer','ray','squid','tuna','shark','mako'],tr:0,bpm:128},
+    kinds:['anchovy','sardine','jjuk','squirt','jelly','mackerel','bream','puffer','ray','squid','octo','tuna','shark','mako'],tr:0,bpm:128},
   {name:'산호초',lift:1050,col:'#ff9ec7',water:[[0,[128,228,232]],[700,[72,196,210]],[1600,[40,136,176]],[2400,[22,84,130]],[3200,[10,40,78]]],sand:['#f2d6c0','#a7826e'],mount:.55,jag:.5,coral:10,big:3,kelp:.12,weeds:4,rocks:2,
-    kinds:['clown','anchovy','sardine','squirt','puffer','bream','ray','squid','mackerel','tuna','shark','hammer','white','turtle'],tr:2,bpm:134},
+    kinds:['clown','anchovy','sardine','jjuk','squirt','puffer','bream','ray','squid','octo','mackerel','tuna','shark','hammer','white','turtle'],tr:2,bpm:134},
   {name:'암초 지대',lift:450,col:'#c9d6a8',water:[[0,[118,186,204]],[700,[74,146,172]],[1600,[42,100,134]],[2400,[22,62,96]],[3200,[10,30,56]]],sand:['#8f887b','#46413a'],mount:1.45,jag:1.6,coral:1,big:0,kelp:.85,weeds:3,rocks:8,
-    kinds:['sardine','mackerel','squid','puffer','ray','tuna','shark','mako','hammer','white','gsquid','orca'],tr:-3,bpm:124},
+    kinds:['sardine','mackerel','squid','octo','crab','puffer','ray','tuna','shark','mako','hammer','white','gsquid','orca'],tr:-3,bpm:124},
   {name:'먼바다',lift:0,col:'#8fd3ff',water:[[0,[96,172,236]],[700,[52,122,202]],[1600,[24,72,152]],[2400,[10,40,100]],[3200,[4,18,52]]],sand:['#6d7a8a','#2f3946'],mount:.3,jag:.4,coral:0,big:0,kelp:.05,weeds:1,rocks:2,
-    kinds:['anchovy','sardine','jelly','tuna','mako','white','orca','whaleshark','humpback','blue','sperm','shark','hammer','gsquid'],tr:-5,bpm:116},
+    kinds:['anchovy','sardine','jelly','crab','tuna','mako','white','orca','whaleshark','humpback','blue','sperm','shark','hammer','gsquid'],tr:-5,bpm:116},
   {name:'심해',lift:0,col:'#b48cff',dark:1,water:[[0,[34,56,96]],[900,[16,30,62]],[2000,[8,14,34]],[3200,[2,5,14]]],sand:['#3a3f4a','#15181e'],mount:1.0,jag:1.2,coral:0,big:0,kelp:0,weeds:0,rocks:5,
-    kinds:['angler','gsquid','sperm','jelly','squid','white','orca'],tr:0,bpm:96}];
+    kinds:['angler','gsquid','sperm','jelly','squid','crab','white','orca'],tr:0,bpm:96}];
 let zi=0;
 const zoneOf=st=>[0,0,1,2,3,3,4,4][st]||0;
 function floorY(x){
@@ -240,6 +240,9 @@ const K={
   turtle:{name:'바다거북',min:36,max:120,shape:'turtle',col:'#5f8a46',bel:'#c9b98a',move:'cruise',sp:[34,46],passive:1,bonus:2},
   clown:{name:'흰동가리',min:6,max:14,shape:'fish',col:'#ff7a1a',bel:'#ffc89a',bands:1,move:'wander',sp:[28,46]},
   angler:{name:'초롱아귀',min:30,max:240,shape:'angler',col:'#3b2f3f',bel:'#6a5670',move:'wander',sp:[20,34],hunter:1,glow:1},
+  octo:{name:'문어',min:18,max:80,shape:'octo',col:'#c4584a',bel:'#f0a090',move:'jet',sp:[34,52],hunter:1},
+  jjuk:{name:'쭈꾸미',min:7,max:18,shape:'octo',col:'#9b7f6a',bel:'#d9c2ae',ring:1,move:'jet',sp:[34,50]},
+  crab:{name:'대게',min:14,max:60,shape:'crab',col:'#d9603a',bel:'#f4b08a',move:'crawl',sp:[18,30]},
   conch:{name:'소라',min:8,max:999,shape:'conch',col:'#e9b98a',bel:'#fff1de',move:'static',sp:[0,0],item:1}};
 for(const id in K)K[id].id=id;
 const FACT={
@@ -266,19 +269,22 @@ const FACT={
   whaleshark:'세상에서 가장 큰 물고기지만 플랑크톤을 먹고 사람을 해치지 않아요.',
   humpback:'수컷은 길고 복잡한 노래를 불러요. 긴 가슴지느러미가 특징이에요.',
   sperm:'숨을 참고 1~2km 깊이까지 잠수해서 대왕오징어를 사냥해요.',
-  blue:'지구에 살았던 모든 동물 중 가장 커요. 심장만 해도 소형차만 해요.'};
+  blue:'지구에 살았던 모든 동물 중 가장 커요. 심장만 해도 소형차만 해요.',
+  octo:'다리 여덟 개에 빨판이 줄지어 있고, 몸 색을 순식간에 바꿔 숨어요.',
+  jjuk:'눈 옆에 금빛 고리 무늬가 있어요. 봄이 제철이라 봄 쭈꾸미라고 불러요.',
+  crab:'다리가 대나무처럼 곧고 마디져서 대게라고 불러요. 깊고 차가운 동해에 살아요.'};
 const DEXKEY='nogari-dex';let dex=new Set(['hero']);
 try{JSON.parse(localStorage.getItem(DEXKEY)||'[]').forEach(i=>dex.add(i));}catch(_){}
 function saveDex(){try{localStorage.setItem(DEXKEY,JSON.stringify([...dex]));}catch(_){}}
-const DEX_ORDER=['hero','anchovy','sardine','clown','squirt','jelly','mackerel','bream','squid','puffer','ray','tuna','turtle','shark','mako','hammer','white','orca','gsquid','angler','whaleshark','humpback','sperm','blue'];
-const NORMAL=['anchovy','sardine','clown','jelly','mackerel','bream','squid','puffer','ray','tuna','shark','mako','hammer','white','orca','gsquid','angler','whaleshark','humpback','sperm','blue'].map(k=>K[k]);
+const DEX_ORDER=['hero','anchovy','sardine','clown','jjuk','squirt','jelly','octo','crab','mackerel','bream','squid','puffer','ray','tuna','turtle','shark','mako','hammer','white','orca','gsquid','angler','whaleshark','humpback','sperm','blue'];
+const NORMAL=['anchovy','sardine','clown','jjuk','octo','crab','jelly','mackerel','bream','squid','puffer','ray','tuna','shark','mako','hammer','white','orca','gsquid','angler','whaleshark','humpback','sperm','blue'].map(k=>K[k]);
 const PRED=['shark','mako','hammer','white','orca','gsquid','sperm','angler'].map(k=>K[k]);
 const HERO={shape:'fish',col:'#c9a063',bel:'#f6e7c6'};
 
 const MENU=[['국내산 수육·국내산 김치와 함께하는','노가리집 굴보쌈'],['쌀쌀한 날에는 칼칼한','우삼겹 버섯전골'],['뜨끈한','쭈꾸미 누룽지탕'],['바삭하고 깔끔한','새우 미나리전'],['감칠맛의 절정','진미채 골뱅이 쫄면'],
   ['아삭한 숙주에 고소한 대패','대패 숙주볶음'],['매콤한 제육에 따끈한 두부','제육 두부김치'],['대전에서 온 얼큰한 맛','두부 두루치기'],['추운 날엔 뜨끈한 국물','오뎅전골'],['얼큰하게 한 그릇','김치우동'],
   ['바삭한 고추부각을 더한','고추부각 깐풍기'],['칼칼한 청양에 상큼한 레몬','청양레몬 유린기'],['새콤달콤한','차이니스 오렌지치킨'],['튀김옷이 살아있는','파슬파슬 후라이드']];
-let passList=[];
+let passList=[],shopIdx=Math.floor(Math.random()*6);
 let menuIdx=Math.floor(Math.random()*14),subs=[],subT=22,calmHold=0,calmT=0,wasLift=false,conchT=10,combo=0,lastEat=-9,comboShow=0,frenzy=0,zfx=null,dexToast=0,turtT=12,state='menu',p,fish=[],parts=[],floats=[],score=0,banner=null,deadTimer=0,lastSaved=-1,el=0,evT=30,tier=0,flash=0;
 const cam={x:0,y:0,s:1};
 const bubbles=Array.from({length:34},()=>({x:rnd(0,1),y:rnd(0,1),r:rnd(2,6),v:rnd(.03,.09)}));
@@ -526,8 +532,8 @@ function update(dt){
     const nt=Math.floor(diff()*5+1e-6);if(nt>tier){tier=nt;banner={txt:'물살이 거세집니다!',l:2,col:'#ffd166'};SFX.tier();}
     evT-=dt;if(evT<=0){spawnEvent();if(over()>.3&&Math.random()<over())spawnEvent(true);evT=rnd(30,40)*(1-.6*diff())*(1-.3*over());}
     subT-=dt;if(subT<=0){subT=rnd(28,38);const side=Math.random()<.5?-1:1;subs.push({sx:side<0?-.75:1.75,dir:side<0?1:-1,y:cam.y,t:0,m:menuIdx++%MENU.length});}
-    turtT-=dt;if(turtT<=0&&ZONES[zi].dark)turtT=5;if(turtT<=0){turtT=rnd(18,30);const vw=W/cam.s,side=Math.random()<.5?-1:1,r=Math.max(36,p.r*rnd(.7,1.5)),x=cam.x+side*(vw/2+r*2);
-      const t2=make(K.turtle,r,x,clamp(p.y+rnd(-200,200),r+60,floorY(x)-r-60),side<0?rnd(-.15,.15):Math.PI+rnd(-.15,.15));fish.push(t2);}
+    turtT-=dt;if(turtT<=0&&ZONES[zi].dark)turtT=5;if(turtT<=0){turtT=rnd(15,22);const vw=W/cam.s,side=Math.abs(p.vx)>20?Math.sign(p.vx):(Math.random()<.5?-1:1),r=Math.max(36,p.r*rnd(.7,1.5)),x=cam.x+side*(vw/2+r*2);
+      const t2=make(K.turtle,r,x,clamp(p.y+rnd(-200,200),r+60,floorY(x)-r-60),side<0?rnd(-.15,.15):Math.PI+rnd(-.15,.15));t2.banner=shopIdx++%SHOPS.length;t2.sp=rnd(55,68);t2.dirx=side<0?1:-1;fish.push(t2);}
     conchT-=dt;if(conchT<=0){conchT=rnd(14,20);const vw=W/cam.s,dir=Math.abs(p.vx)>20?Math.sign(p.vx):(Math.random()<.5?-1:1),x=p.x+dir*rnd(vw*.35,vw*.9),cr=Math.max(10,p.r*.45);fish.push(make(K.conch,cr,x,floorY(x)-cr*.5,0));}
     p.conch=Math.max(0,p.conch-dt);frenzy=Math.max(0,frenzy-dt);
     if(el-lastEat>1.6)combo=0;
@@ -601,6 +607,7 @@ function update(dt){
         if(mv==='dash'){const ph=(t+e.wob*3)%4;const j=ph<.8?2.6:.7;tx*=j;ty*=j*.5;}
         if(mv==='drift'){tx=Math.cos(e.a)*e.sp*.6;ty=-Math.max(0,Math.sin(t*1.7+e.wob))*e.sp*2.2+e.sp*.6;}
         if(mv==='cruise'){ty=Math.sin(t*.5+e.wob)*12;tx=Math.cos(e.a)>0?e.sp:-e.sp;}
+        if(e.dirx){tx=e.dirx*e.sp*sMul;const gy=clamp(Math.max(p.y-vh*.1,cam.y-vh*.15),e.r+40,floorY(e.x)-e.r-60);ty=(gy-e.y)*1.6;}
         if(mv==='glide'){const gy=floorY(e.x)-e.r-60+Math.sin(t*.8+e.wob)*40;ty=(gy-e.y)*.8;tx=Math.cos(e.a)>0?s:-s;}
       }
     }
@@ -609,7 +616,8 @@ function update(dt){
     e.vx+=(tx-e.vx)*kk;e.vy+=(ty-e.vy)*kk;
     e.x+=e.vx*dt;
     const fl=floorY(e.x);
-    e.y=mv==='static'?fl-e.r*.55:clamp(e.y+e.vy*dt,e.r+10,fl-e.r*.6);
+    if(mv==='crawl'){e.vy=0;if(Math.sin(t*1.3+e.wob)<-.4)e.vx*=.85;}
+    e.y=mv==='static'?fl-e.r*.55:mv==='crawl'?fl-e.r*.5:clamp(e.y+e.vy*dt,e.r+10,fl-e.r*.6);
     if(Math.abs(e.vx)>6)e.face=e.vx>0?1:-1;
     if(state==='play'&&p.alive){
       const er=e.r*(1+.35*e.puff);
@@ -735,6 +743,30 @@ function drawBody(x,y,r,face,k,o,e){
   }
   ctx.translate(0,bob);ctx.rotate(face*tilt);
   ctx.scale(face,1);
+  if(s==='octo'){
+    const pl=e?Math.max(0,Math.sin(t*2.4+e.wob)):.5;
+    ctx.strokeStyle=k.col;ctx.lineCap='round';
+    for(let i=0;i<8;i++){const off=(i-3.5)*.09,len=r*(1.25+.15*Math.sin(i*1.7)),wv=Math.sin(t*3+i*.9)*r*.18;
+      ctx.lineWidth=Math.max(1.5,r*.11);ctx.beginPath();ctx.moveTo(-r*.05,r*.05+off*r);
+      ctx.bezierCurveTo(-r*.45,r*(.15+off*1.6)+wv,-len*.75,r*(.05+off*2.2)-wv,-len,r*(off*2.4)+wv*.6+pl*r*.15);ctx.stroke();}
+    ctx.fillStyle=grad(k.col,k.bel,r*.5);ctx.beginPath();ctx.ellipse(r*.18,-r*.12,r*.5,r*.42,-.35,0,TAU);ctx.fill();if(o.danger)redLine(r);
+    ctx.fillStyle='rgba(255,255,255,.18)';for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(r*(.05+i*.12),-r*(.32-i*.05),r*.05,0,TAU);ctx.fill();}
+    if(k.ring){ctx.strokeStyle='#e8c34a';ctx.lineWidth=Math.max(1,r*.05);ctx.beginPath();ctx.arc(r*.32,r*.02,r*.14,0,TAU);ctx.stroke();}
+    eye(r*.42,-r*.02,Math.max(2,r*.1),o.dead);ctx.restore();return;
+  }
+  if(s==='crab'){
+    const wk=e?Math.sin(t*6+e.wob)*(Math.abs(e.vx)>4?1:0):0;
+    ctx.strokeStyle=k.col;ctx.lineCap='round';ctx.lineWidth=Math.max(1.5,r*.07);
+    for(let sd=-1;sd<=1;sd+=2)for(let i=0;i<4;i++){const bx2=sd*r*(.25+i*.14),ph2=wk*(i%2?1:-1)*.3;
+      ctx.beginPath();ctx.moveTo(bx2*.8,r*.1);ctx.lineTo(bx2*1.5+sd*r*.15,-r*(.05+ph2));ctx.lineTo(bx2*1.7+sd*r*.3,r*(.45+ph2*.5));ctx.stroke();}
+    ctx.lineWidth=Math.max(2,r*.1);ctx.beginPath();ctx.moveTo(r*.45,-r*.05);ctx.lineTo(r*.75,-r*.3);ctx.stroke();
+    ctx.fillStyle=k.col;ctx.beginPath();ctx.ellipse(r*.85,-r*.38,r*.17,r*.1,-.5,0,TAU);ctx.fill();
+    ctx.fillStyle=grad(k.col,k.bel,r*.4);ctx.beginPath();ctx.ellipse(0,0,r*.62,r*.38,0,Math.PI*1.02,Math.PI*1.98+Math.PI);ctx.fill();if(o.danger)redLine(r);
+    ctx.fillStyle='rgba(255,255,255,.2)';for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(-r*.3+i*r*.15,-r*.18+(i%2)*r*.08,r*.04,0,TAU);ctx.fill();}
+    ctx.strokeStyle=k.col;ctx.lineWidth=Math.max(1,r*.04);ctx.beginPath();ctx.moveTo(r*.2,-r*.3);ctx.lineTo(r*.22,-r*.48);ctx.moveTo(r*.35,-r*.28);ctx.lineTo(r*.38,-r*.46);ctx.stroke();
+    eye(r*.22,-r*.5,Math.max(1.5,r*.06),o.dead);eye(r*.38,-r*.48,Math.max(1.5,r*.06),o.dead);
+    ctx.restore();return;
+  }
   if(s==='angler'){
     ctx.strokeStyle='#6a5670';ctx.lineWidth=Math.max(1.5,r*.04);ctx.beginPath();ctx.moveTo(r*.2,-r*.7);ctx.quadraticCurveTo(r*.5,-r*1.3,r*1.05,-r*.95);ctx.stroke();
     ctx.fillStyle='#d9ffff';ctx.beginPath();ctx.arc(r*1.05,-r*.95,Math.max(2,r*.09),0,TAU);ctx.fill();
@@ -870,6 +902,18 @@ function drawSub(b,t){
   fit('서부시장 노가리집',h*.11,h*.23,'#3a2405');
   ctx.textBaseline='alphabetic';ctx.restore();
 }
+function drawBanner(e,t){
+  const sc=Math.max(1,(W/cam.s)/340),bw=200*sc,bh=bw*.34,S=SHOPS[e.banner];
+  const tx=e.x-e.face*e.r*.9,ty=e.y;const bx=tx-e.face*(bw*.62+e.r*.4),by=ty+Math.sin(t*2+e.wob)*bh*.1;
+  ctx.strokeStyle='#e9e2cf';ctx.lineWidth=Math.max(1.5,bh*.03);ctx.beginPath();ctx.moveTo(tx,ty);ctx.quadraticCurveTo((tx+bx)/2,ty+bh*.2,bx+e.face*bw/2,by);ctx.stroke();
+  ctx.save();ctx.translate(bx,by);ctx.rotate(Math.sin(t*2.4+e.wob)*.04);
+  ctx.fillStyle='#fffaf0';ctx.strokeStyle='#c0392b';ctx.lineWidth=bh*.06;
+  ctx.beginPath();ctx.moveTo(-bw/2,-bh/2);ctx.lineTo(bw/2,-bh/2);ctx.lineTo(bw/2,bh/2);for(let i=6;i>=0;i--)ctx.lineTo(-bw/2+bw*i/6,bh/2+(i%2?bh*.06:0));ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.textAlign='center';ctx.textBaseline='middle';const mw=bw*.9;
+  const fit=(txt,size,y,col)=>{let fs=size;ctx.font=`400 ${fs}px 'Black Han Sans',sans-serif`;const tw=ctx.measureText(txt).width;if(tw>mw){fs*=mw/tw;ctx.font=`400 ${fs}px 'Black Han Sans',sans-serif`;}ctx.fillStyle=col;ctx.fillText(txt,0,y);};
+  fit('서부시장 · '+S[0],bh*.22,-bh*.2,'#5a4a32');fit(S[1],bh*.4,bh*.14,'#c0392b');
+  ctx.textBaseline='alphabetic';ctx.restore();
+}
 function drawAd(a){
   // 바닥에서 솟은 기둥 위 간판 (윈드러너 팻말처럼 위쪽에 떠 있어 잘 보이게)
   const sc=Math.max(1,(W/cam.s)/340),dark=ZONES[zi].dark,w=240*sc,h=w*.38,post=h*1.1;
@@ -958,6 +1002,7 @@ function draw(){
   for(const o of vis)for(const a of o.ads)drawAd(a);
   if(!ZONES[zi].dark)for(const b of subs)drawSub(b,t);
   for(const e of fish){
+    if(e.banner!==undefined)drawBanner(e,t);
     drawBody(e.x,e.y,e.r,e.face,e.k,{danger:e.r>=p.r&&!e.k.passive},e);
     if(e.flee>0&&state==='play'){ctx.fillStyle='#fff';ctx.font=`900 ${Math.max(14,e.r*.9)}px 'Noto Sans KR',sans-serif`;ctx.textAlign='center';ctx.fillText('!',e.x,e.y-e.r*.8);}
   }
