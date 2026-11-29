@@ -301,7 +301,8 @@ const MENU=[['국내산 수육·국내산 김치와 함께하는','노가리집 
   ['바삭한 고추부각을 더한','고추부각 깐풍기'],['칼칼한 청양에 상큼한 레몬','청양레몬 유린기'],['새콤달콤한','차이니스 오렌지치킨'],['튀김옷이 살아있는','파슬파슬 후라이드']];
 let passList=[],shopBag=[];
 function nextShop(){if(!shopBag.length){shopBag=SHOPS.map((_,i)=>i);for(let i=shopBag.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[shopBag[i],shopBag[j]]=[shopBag[j],shopBag[i]];}}return shopBag.pop();}
-function spawnSub(){if(subs.length)return;const side=Math.random()<.5?-1:1;subs.push({sx:side<0?-.4:1.4,dir:side<0?1:-1,yf:.25,t:0,m:menuIdx++%MENU.length});}
+let adCool=0;
+function spawnSub(){if(subs.length)return;const side=Math.abs(p.vx)>20?Math.sign(p.vx):(Math.random()<.5?-1:1);subs.push({sx:side<0?-.4:1.4,dir:-side,yf:.25,t:0,lcx:cam.x,m:menuIdx++%MENU.length});}
 function inView(x,y,m){const vw=W/cam.s,vh=H/cam.s;return Math.abs(x-cam.x)<vw/2+m&&Math.abs(y-cam.y)<vh/2+m;}
 function adShowing(){if(subs.length)return true;for(const e of fish)if(e.banner!==undefined&&inView(e.x,e.y,e.r*3))return true;for(const o of chunks.values())for(const a of o.ads)if(a.shop!=null&&inView(a.x,floorY(a.x),200))return true;return false;}
 let menuSubT=3,menuIdx=Math.floor(Math.random()*14),subs=[],subT=22,calmHold=0,calmT=0,wasLift=false,conchT=10,combo=0,lastEat=-9,comboShow=0,frenzy=0,zfx=null,dexToast=0,turtT=12,state='menu',p,fish=[],parts=[],floats=[],score=0,banner=null,deadTimer=0,lastSaved=-1,el=0,evT=30,tier=0,flash=0;
@@ -553,9 +554,10 @@ function update(dt){
     el+=dt;
     const nt=Math.floor(diff()*5+1e-6);if(nt>tier){tier=nt;banner={txt:'물살이 거세집니다!',l:2,col:'#ffd166'};SFX.tier();}
     evT-=dt;if(evT<=0){spawnEvent();if(over()>.3&&Math.random()<over())spawnEvent(true);evT=rnd(30,40)*(1-.6*diff())*(1-.3*over());}
-    if(subT>0){subT-=dt;if(subT<=0)spawnSub();}
-    turtT-=dt;if(turtT<=0&&ZONES[zi].dark)turtT=5;if(turtT<=0){turtT=rnd(15,22);const vw=W/cam.s,side=Math.abs(p.vx)>20?Math.sign(p.vx):(Math.random()<.5?-1:1),r=Math.max(36,p.r*rnd(.7,1.5)),x=cam.x+side*(vw/2+r*2);
-      const t2=make(K.turtle,r,x,clamp(p.y+rnd(-200,200),r+60,floorY(x)-r-60),side<0?rnd(-.15,.15):Math.PI+rnd(-.15,.15));if(!adShowing())t2.banner=nextShop();t2.sp=rnd(55,68);t2.dirx=side<0?1:-1;fish.push(t2);}
+    if(subT>0){subT-=dt;if(subT<=0){subT=0;spawnSub();}}
+    if(adShowing())adCool=20;else adCool=Math.max(0,adCool-dt);
+    turtT-=dt;if(turtT<=0&&ZONES[zi].dark)turtT=5;if(turtT<=0){turtT=rnd(25,35);const vw=W/cam.s,side=Math.abs(p.vx)>20?Math.sign(p.vx):(Math.random()<.5?-1:1),r=Math.max(36,p.r*rnd(.7,1.5)),x=cam.x+side*(vw/2+r*2);
+      const t2=make(K.turtle,r,x,clamp(p.y+rnd(-200,200),r+60,floorY(x)-r-60),side<0?rnd(-.15,.15):Math.PI+rnd(-.15,.15));if(!adShowing()&&adCool<=0)t2.banner=nextShop();t2.sp=rnd(55,68);t2.dirx=side<0?1:-1;fish.push(t2);}
     conchT-=dt*(music.target==='tense'?1.8:1);if(conchT<=0){conchT=rnd(40,55);const vw=W/cam.s,dir=Math.abs(p.vx)>20?Math.sign(p.vx):(Math.random()<.5?-1:1),x=p.x+dir*rnd(vw*.35,vw*.9),cr=Math.max(12,p.r*.6);fish.push(make(K.conch,cr,x,floorY(x)-cr*.5,0));}
     p.conch=Math.max(0,p.conch-dt);frenzy=Math.max(0,frenzy-dt);
     if(el-lastEat>1.6)combo=0;
@@ -573,7 +575,7 @@ function update(dt){
     if(lift&&Math.random()<.35)parts.push({x:p.x-p.face*p.r*.6,y:p.y+p.r*.4,vx:rnd(-15,15),vy:rnd(20,50),r:rnd(2,4),l:.5});
   }
   updCam(dt);
-  for(let i=subs.length-1;i>=0;i--){const b=subs[i],vw=W/cam.s;b.t+=dt;b.sx+=b.dir*.2*dt;b.w=Math.min(vw*.72,H/cam.s*1.1);b.x=cam.x+(b.sx-.5)*vw;b.y=cam.y-(H/cam.s)*b.yf;
+  for(let i=subs.length-1;i>=0;i--){const b=subs[i],vw=W/cam.s;b.t+=dt;b.sx+=b.dir*.2*dt-(cam.x-(b.lcx??cam.x))*.5/vw;b.lcx=cam.x;b.w=Math.min(vw*.72,H/cam.s*1.1);b.x=cam.x+(b.sx-.5)*vw;b.y=cam.y-(H/cam.s)*b.yf;
     if(Math.random()<.15)parts.push({x:b.x-b.dir*b.w*.55,y:b.y+rnd(-5,5),vx:-b.dir*rnd(20,50),vy:rnd(-30,-10),r:rnd(2,4),l:.6});
     if(b.sx<-.45||b.sx>1.45)subs.splice(i,1);}
   flash=Math.max(0,flash-dt);calmT=Math.max(0,calmT-dt);comboShow=Math.max(0,comboShow-dt*.8);dexToast=Math.max(0,dexToast-dt);
@@ -974,9 +976,9 @@ function drawBanner(e,t){
   fit('서부시장 · '+S[0],bh*.2,-bh*.2,'#8a7356');fit(S[1],bh*.36,bh*.14,'#5a3a22');
   ctx.textBaseline='alphabetic';ctx.restore();
 }
-function drawAd(a){
+function drawAd(a,hide){
   // 바닥에 반쯤 묻힌 시장 나무 어상자에 찍힌 상호 (자연스럽게)
-  const sc=Math.max(1,(W/cam.s)/420),dark=ZONES[zi].dark,w=150*sc,h=w*.5,S=a.shop==null?null:SHOPS[a.shop];
+  const sc=Math.max(1,(W/cam.s)/420),dark=ZONES[zi].dark,w=150*sc,h=w*.5,S=(a.shop==null||hide)?null:SHOPS[a.shop];
   const by=floorY(a.x)+h*.22;
   ctx.save();ctx.translate(a.x,by);ctx.rotate((a.tilt-1)*.06);
   ctx.fillStyle=dark?'#4a4036':'#9a7a52';ctx.fillRect(-w/2,-h,w,h);
@@ -1053,10 +1055,11 @@ function draw(){
       ctx.beginPath();ctx.moveTo(w.x,by);ctx.quadraticCurveTo(w.x+sw,by-w.h*.5,w.x+sw*1.6,by-w.h);ctx.stroke();
     }
   }
-  for(const o of vis)for(const a of o.ads){if(a.shop==null&&state!=='menu'&&inView(a.x,floorY(a.x),-40)&&!adShowing())a.shop=nextShop();drawAd(a);}
+  const bannerVis=fish.some(e=>e.banner!==undefined&&inView(e.x,e.y,e.r*3));
+  for(const o of vis)for(const a of o.ads){if(a.shop==null&&state==='play'&&adCool<=0&&inView(a.x,floorY(a.x),-40)&&!adShowing())a.shop=nextShop();drawAd(a,subs.length>0||bannerVis);}
   if(!ZONES[zi].dark)for(const b of subs)drawSub(b,t);
   for(const e of fish){
-    if(e.banner!==undefined)drawBanner(e,t);
+    if(e.banner!==undefined&&!subs.length)drawBanner(e,t);
     drawBody(e.x,e.y,e.r,e.face,e.k,{danger:e.r>=p.r&&!e.k.passive},e);
     if(e.flee>0&&state==='play'){ctx.fillStyle='#fff';ctx.font=`900 ${Math.max(14,e.r*.9)}px 'Noto Sans KR',sans-serif`;ctx.textAlign='center';ctx.fillText('!',e.x,e.y-e.r*.8);}
   }
