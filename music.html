@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>드라이브 음악 시안</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<style>
+/* VOICE: 한밤 고속도로 라디오, 들뜬 드라이브
+   IDEA: 오픈카 대시보드의 카 오디오 — 프리셋 버튼 1·2·3
+   PICTURE: 노을 지는 도로 위 카 오디오 패널, 재생 중엔 이퀄라이저가 춤춤
+   COLOUR and TYPE: 노을 주황 #ff7a3d, 밤하늘 남색 #1b1f3a, 네온 민트 #5ef2c9 / Black Han Sans + Noto Sans KR
+   LAYOUT: 패널이 첫 화면, 아래에 곡 설명 카드 3장 */
+:root{color-scheme:light dark;--bg:light-dark(#fff4ea,#12142a);--ink:light-dark(#1b1f3a,#f3f1ff);--sun:#ff7a3d;--night:#1b1f3a;--mint:#5ef2c9;--mut:light-dark(#5b5f7d,#a8abc9);--card:light-dark(#ffffff,#1c1f3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans KR',sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+h1,h2{font-family:'Black Han Sans',sans-serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:linear-gradient(#2a2350 0%,#7b3a62 45%,#ff7a3d 78%,#ffc06a 100%);color:#fff;position:relative;overflow:hidden}
+.hero h1{font-size:clamp(32px,6vw,52px)}
+.hero p{margin:8px 0 22px;color:#ffe9dc;max-width:60ch}
+.road{position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(#2b2b3a,#14141e);clip-path:polygon(44% 0,56% 0,100% 100%,0 100%)}
+.road::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:6px;transform:translateX(-50%);background:repeating-linear-gradient(#ffd36a 0 18px,transparent 18px 40px);animation:lane .6s linear infinite}
+@keyframes lane{to{background-position:0 40px}}
+.deck{position:relative;z-index:1;max-width:760px;background:linear-gradient(#262a4a,#14172e);border-radius:22px;padding:18px;box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
+.screen{background:#071a16;border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;box-shadow:inset 0 0 0 2px #0e2f28}
+.now{font-family:'Black Han Sans',sans-serif;font-size:clamp(20px,4vw,28px);color:var(--mint);text-shadow:0 0 12px rgba(94,242,201,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{grid-column:1/-1;color:#7fbfae;font-size:14px}
+.eq{display:flex;gap:4px;height:40px;align-items:flex-end}
+.eq i{width:7px;background:var(--mint);border-radius:2px;height:4px;transition:height .08s}
+.presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.presets button{word-break:keep-all;min-height:64px;border:0;border-radius:12px;background:linear-gradient(#3a3f6b,#262a4a);color:#fff;font:700 15px 'Noto Sans KR',sans-serif;cursor:pointer;box-shadow:0 4px 0 #0c0e1e;padding:8px}
+.presets button b{display:block;font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:22px;color:#ffc06a}
+.presets button.on{background:linear-gradient(#ff8a4d,#e45f2a);box-shadow:0 2px 0 #7a2c10;transform:translateY(2px)}
+.presets button.on b{color:#fff}
+.presets button:focus-visible,.stop:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.ctl{display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap}
+.stop{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;font:700 15px 'Noto Sans KR',sans-serif;cursor:pointer}
+.ctl label{color:#c9cbe6;font-size:14px;display:flex;gap:8px;align-items:center}
+.ctl input{width:120px}
+.spacer{height:110px}
+</style>
+<section class="band hero">
+  <h1>드라이브 음악 시안 3곡</h1>
+  <p>오픈카 게임에 쓸 배경음악 후보예요. 버튼을 누르면 바로 나오고, 끝나면 처음부터 계속 돌아요.</p>
+  <div class="deck">
+    <div class="screen">
+      <div class="now" id="now">곡을 골라주세요</div>
+      <div class="eq" id="eq" aria-hidden="true"></div>
+      <div class="sub" id="sub">▶ 1·2·3 버튼을 눌러보세요</div>
+    </div>
+    <div class="presets">
+      <button type="button" data-i="0"><b>1</b>시티팝 드라이브</button>
+      <button type="button" data-i="1"><b>2</b>아케이드 질주</button>
+      <button type="button" data-i="2"><b>3</b>스케이터스 왈츠</button>
+    </div>
+    <div class="ctl">
+      <button type="button" class="stop" id="stop">■ 멈춤</button>
+      <label>소리 <input type="range" id="vol" min="0" max="100" value="70"></label>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <div class="road" aria-hidden="true"></div>
+</section>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;max-width:1240px}
+.card{background:var(--card);border-radius:16px;padding:18px 20px;box-shadow:0 6px 18px rgba(27,31,58,.08)}
+.card h2{font-size:24px;margin-bottom:6px}
+.card .tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:12px;background:rgba(255,122,61,.15);color:var(--sun);margin-bottom:8px}
+.card p{margin:0;color:var(--mut)}
+.note{max-width:70ch;color:var(--mut);font-size:15px;margin-top:20px}
+</style>
+<section class="band">
+  <div class="cards">
+    <div class="card"><span class="tag">새로 만든 곡 · 108 BPM</span><h2>1. 시티팝 드라이브</h2><p>80년대 일본 시티팝 느낌. 일렉 피아노 화음과 통통 튀는 베이스. 해 질 녘 신천대로를 천천히 달리는 기분이에요.</p></div>
+    <div class="card"><span class="tag">새로 만든 곡 · 132 BPM</span><h2>2. 아케이드 질주</h2><p>오락실 레이싱 게임 느낌. 쿵쿵 네 박자 드럼에 반짝이는 아르페지오. 속도가 붙는 구간에 어울려요.</p></div>
+    <div class="card"><span class="tag">1882년 곡 · 저작권 만료</span><h2>3. 스케이터스 왈츠</h2><p>남극탐험에 나온 바로 그 곡을 8비트로 직접 편곡했어요. 곡은 자유롭게 쓸 수 있고, 코나미의 편곡을 따라 하지는 않았어요.</p></div>
+  </div>
+  <p class="note">셋 다 파일 없이 브라우저가 직접 연주해요. 게임에 넣으면 단계가 올라갈수록 빨라지게 할 수 있어요. 휴대폰이 무음 모드면 소리가 안 날 수 있어요.</p>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const eq=$('eq');for(let i=0;i<10;i++)eq.appendChild(document.createElement('i'));
+const bars=[...eq.children];
+const NAMES={C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11};
+function hz(n){const m=n.match(/^([A-G]#?)(\d)$/);return 440*Math.pow(2,(NAMES[m[1]]+(+m[2]+1)*12-69)/12);}
+
+let ac=null,master=null,noiseBuf=null;
+function setup(){
+  if(ac)return;
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  master=ac.createGain();master.gain.value=.7*.6;
+  const comp=ac.createDynamicsCompressor();master.connect(comp);comp.connect(ac.destination);
+  noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+}
+function env(g,t,a,peak,dec,sus,len,rel){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.linearRampToValueAtTime(peak*sus,t+a+dec);g.gain.setValueAtTime(peak*sus,t+Math.max(a+dec,len));g.gain.linearRampToValueAtTime(0,t+Math.max(a+dec,len)+rel);}
+function tone(type,f,t,len,vol,opt={}){
+  const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+  if(opt.detune)o.detune.value=opt.detune;
+  if(opt.vib){const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=5.5;lg.gain.value=f*.012;l.connect(lg);lg.connect(o.frequency);l.start(t+.12);l.stop(t+len+.4);}
+  let node=o;if(opt.lp){const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=opt.lp;fl.Q.value=opt.q||1;o.connect(fl);node=fl;}
+  node.connect(g);g.connect(master);
+  env(g,t,opt.a||.005,vol,opt.d||.08,opt.s??.6,len,opt.r||.06);
+  o.start(t);o.stop(t+len+(opt.r||.06)+.05);
+}
+function noise(t,len,vol,ftype,ff){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type=ftype;f.frequency.value=ff;s.connect(f);f.connect(g);g.connect(master);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);s.start(t);s.stop(t+len+.02);}
+function kick(t,v=.9){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.13);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g);g.connect(master);o.start(t);o.stop(t+.3);}
+const snare=(t,v=.35)=>{noise(t,.16,v,'bandpass',1900);tone('triangle',190,t,.04,v*.5,{d:.04,s:0,r:.03});};
+const hat=(t,v=.12,open)=>noise(t,open?.18:.04,v,'highpass',7500);
+
+// 악기: lead, ep(일렉피아노), bass, pad, arp, pulse
+const INST={
+  lead:(f,t,l)=>tone('square',f,t,l,.11,{vib:1,lp:3200,d:.1,s:.7,r:.08}),
+  lead2:(f,t,l)=>{tone('sawtooth',f,t,l,.08,{vib:1,lp:2600,d:.1,s:.75,r:.1});tone('sawtooth',f,t,l,.06,{detune:9,lp:2600,d:.1,s:.75,r:.1});},
+  ep:(f,t,l)=>{tone('sine',f,t,l,.07,{a:.004,d:.35,s:.25,r:.12});tone('triangle',f*2,t,Math.min(l,.12),.02,{a:.002,d:.1,s:0,r:.05});},
+  bass:(f,t,l)=>tone('sawtooth',f,t,l,.16,{lp:520,q:4,d:.12,s:.5,r:.04}),
+  pad:(f,t,l)=>{tone('sawtooth',f,t,l,.025,{a:.2,lp:1400,d:.3,s:.8,r:.4});tone('sawtooth',f,t,l,.025,{a:.2,detune:-10,lp:1400,d:.3,s:.8,r:.4});},
+  arp:(f,t,l)=>tone('square',f,t,l*.8,.035,{lp:4000,d:.05,s:.2,r:.03}),
+  pulse:(f,t,l)=>tone('square',f,t,l*.92,.09,{d:.05,s:.75,r:.03}),
+  pbass:(f,t,l)=>tone('triangle',f,t,l*.9,.22,{d:.05,s:.8,r:.03}),
+  chip:(f,t,l)=>tone('square',f,t,l*.7,.04,{d:.04,s:.5,r:.02})
+};
+
+// 노트열 → 이벤트 [step,len,inst,freq]
+function line(inst,seq,start=0){const ev=[];let s=start;for(const [n,d] of seq){if(n!=='r')ev.push([s,d,inst,hz(n)]);s+=d;}return ev;}
+function P(str){return str.trim().split(/\s+/).map(x=>{const [n,d]=x.split(':');return [n,+d];});}
+
+const SONGS=[];
+// ---------- 1. 시티팝 드라이브 (D장조, 16분음표 단위) ----------
+{
+  const mel=P(`r:2 A4:2 D5:2 E5:2 F#5:4 E5:2 D5:2  E5:6 C#5:2 A4:8
+    r:2 G4:2 B4:2 D5:2 F#5:4 E5:2 D5:2  E5:4 F#5:2 G5:2 A5:8
+    B5:4 A5:2 F#5:2 A5:4 F#5:2 E5:2  F#5:6 D5:2 B4:8
+    r:2 E5:2 F#5:2 G5:2 F#5:4 E5:2 D5:2  E5:8 C#5:4 A4:4`);
+  const CH=[['G3','B3','D4','F#4'],['F#3','A3','C#4','E4'],['E3','G3','B3','D4'],['A3','D4','E4','G4'],['G3','B3','D4','F#4'],['F#3','A3','C#4','E4'],['E3','G3','B3','D4'],['A3','C#4','E4','G4']];
+  const ROOT=['G2','F#2','E2','A2','G2','F#2','E2','A2'];
+  const ev=[...line('lead',mel)];
+  for(let b=0;b<8;b++){
+    const o=b*16;let chord=CH[b];
+    const half=(b===5)?['B3','D#4','F#4','A4']:(b===3?['A3','C#4','E4','G4']:chord);
+    for(const [st,l,c] of [[0,3,chord],[6,2,chord],[10,4,half]])for(const n of c)ev.push([o+st,l,'ep',hz(n)]);
+    const r=hz(b===5?'F#2':ROOT[b]),r2=hz(b===5?'B2':ROOT[b]);
+    for(const [st,l,f] of [[0,3,r],[3,1,r*2],[6,2,r],[8,2,r2],[10,2,r2*1.5],[12,2,r2],[14,2,r2*2]])ev.push([o+st,l,'bass',f]);
+    for(let s=0;s<16;s+=2)ev.push([o+s,1,s===14?'hatO':'hat',0]);
+    ev.push([o,1,'kick',0],[o+8,1,'kick',0],[o+11,1,'kickS',0],[o+4,1,'snare',0],[o+12,1,'snare',0]);
+  }
+  SONGS.push({name:'시티팝 드라이브',bpm:108,spb:4,len:128,ev});
+}
+// ---------- 2. 아케이드 질주 (A단조) ----------
+{
+  const mel=P(`E5:4 A5:4 G5:2 E5:2 D5:4  C5:6 A4:2 C5:4 D5:4
+    E5:4 G5:4 E5:2 D5:2 C5:4  D5:8 B4:4 G4:4
+    A5:4 B5:2 C6:2 B5:4 A5:4  G5:4 F5:2 E5:2 F5:4 A5:4
+    G5:4 E5:2 C5:2 E5:4 G5:4  B5:8 G5:4 D5:4`);
+  const CH=[['A3','C4','E4'],['F3','A3','C4'],['C4','E4','G4'],['G3','B3','D4']];
+  const ROOT=['A1','F1','C2','G1'];
+  const ev=[...line('lead2',mel)];
+  for(let b=0;b<8;b++){
+    const o=b*16,c=CH[b%4],r=hz(ROOT[b%4]);
+    for(const n of c)ev.push([o,16,'pad',hz(n)]);
+    for(let s=0;s<16;s+=2)ev.push([o+s,2,'bass',s%4===2?r*2:r]);
+    const ar=[...c.map(hz),hz(c[0])*2];for(let s=0;s<16;s++)ev.push([o+s,1,'arp',ar[s%4]*2]);
+    for(let s=0;s<16;s+=4)ev.push([o+s,1,'kick',0]);
+    ev.push([o+4,1,'snare',0],[o+12,1,'snare',0]);
+    for(let s=2;s<16;s+=4)ev.push([o+s,1,'hatO',0]);
+    for(let s=0;s<16;s+=4)ev.push([o+s,1,'hat',0]);
+  }
+  SONGS.push({name:'아케이드 질주',bpm:132,spb:4,len:128,ev});
+}
+// ---------- 3. 스케이터스 왈츠 (G장조, 8분음표 단위, 3/4) ----------
+{
+  const q=x=>x*2;
+  const A=[['B4',3],['D5',2],['E5',1],['E5',6],['C5',3],['E5',2],['F#5',1],['F#5',6],['A5',3],['G5',2],['B4',1],['D5',3],['C5',2],['B4',1],['B4',3],['A4',3],['G4',1],['E5',1],['D5',1],['C5',1],['B4',1],['A4',1]];
+  const B=[['B4',3],['D5',2],['E5',1],['E5',6],['C5',3],['E5',2],['F#5',1],['F#5',6],['A5',3],['G5',2],['B4',1],['D5',3],['C5',2],['B4',1],['B4',3],['A4',3],['G4',6]];
+  const mel=[...A,...B].map(([n,d])=>[n,q(d)]);
+  const ev=[...line('pulse',mel)];
+  const CH={G:['G2',['B3','D4','G4']],D7:['D2',['C4','F#4','A3']],Em:['E2',['G3','B3','E4']],Am:['A2',['C4','E4','A3']],D:['D2',['D4','F#4','A3']]};
+  const prog=['G','G','D7','D7','D7','D7','G','G','Em','Em','Am','Am','D','D7','G','D7','G','G','D7','D7','D7','D7','G','G','Em','Em','Am','Am','D','D7','G','G'];
+  prog.forEach((k,b)=>{const o=b*6,[r,c]=CH[k];ev.push([o,2,'pbass',hz(r)]);for(const n of c){ev.push([o+2,1,'chip',hz(n)]);ev.push([o+4,1,'chip',hz(n)]);}ev.push([o,1,'hat',0]);});
+  SONGS.push({name:'스케이터스 왈츠',bpm:190,spb:2,len:32*6,ev});
+}
+
+let cur=-1,loopStart=0,timer=null,loopN=0,schedUntil=-1;
+function play(i){
+  setup();
+  try{const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0);}catch(_){}
+  if(ac.state!=='running')ac.resume().catch(()=>{});
+  setTimeout(()=>{if(ac.state!=='running')$('sub').textContent='이 화면에서는 소리가 막혀 있어요. 아래 주소로 열어주세요.';},700);
+  stop(true);cur=i;
+  const S=SONGS[i];S.step=60/S.bpm/S.spb;
+  loopStart=ac.currentTime+.08;loopN=0;
+  scheduleLoop(S,loopStart);
+  timer=setInterval(()=>{const L=S.len*S.step;if(ac.currentTime>loopStart+L-.6){loopStart+=L;scheduleLoop(S,loopStart);}},100);
+  document.querySelectorAll('.presets button').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));
+  $('now').textContent=(i+1)+'. '+S.name;$('sub').textContent=S.bpm+' BPM · 반복 재생 중';
+}
+function scheduleLoop(S,t0){
+  for(const [st,l,inst,f] of S.ev){
+    const t=t0+st*S.step,len=l*S.step;
+    if(inst==='kick')kick(t);else if(inst==='kickS')kick(t,.5);else if(inst==='snare')snare(t);else if(inst==='hat')hat(t);else if(inst==='hatO')hat(t,.09,1);
+    else INST[inst](f,t,len);
+  }
+}
+let nodesEnd=0;
+function stop(silent){
+  if(timer){clearInterval(timer);timer=null;}
+  if(ac&&cur>=0){const g=master.gain.value;master.gain.setValueAtTime(g,ac.currentTime);master.gain.linearRampToValueAtTime(0,ac.currentTime+.05);
+    const old=master;master=ac.createGain();master.gain.value=g;const comp=ac.createDynamicsCompressor();master.connect(comp);comp.connect(ac.destination);setTimeout(()=>{try{old.disconnect();}catch(_){}},200);}
+  cur=-1;
+  if(!silent){document.querySelectorAll('.presets button').forEach(b=>b.classList.remove('on'));$('now').textContent='곡을 골라주세요';$('sub').textContent='▶ 1·2·3 버튼을 눌러보세요';}
+}
+document.querySelectorAll('.presets button').forEach(b=>b.addEventListener('click',()=>play(+b.dataset.i)));
+$('stop').addEventListener('click',()=>stop());
+$('vol').addEventListener('input',e=>{if(master)master.gain.value=e.target.value/100*.6;});
+function anim(){const on=cur>=0;bars.forEach((b,i)=>{b.style.height=on?(6+Math.abs(Math.sin(performance.now()/(140+i*23)+i))*34)+'px':'4px';});requestAnimationFrame(anim);}
+anim();
+}
+</script>
+</body>
+</html>
