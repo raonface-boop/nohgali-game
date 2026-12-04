@@ -95,13 +95,17 @@ const NAMES={C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11};
 function hz(n){const m=n.match(/^([A-G]#?)(\d)$/);return 440*Math.pow(2,(NAMES[m[1]]+(+m[2]+1)*12-69)/12);}
 
 let ac=null,master=null,noiseBuf=null,BUS={};
+let live=null,out=null;
+function buildGraph(ctx){
+  ac=ctx;master=ctx.createGain();master.gain.value=.5;
+  const comp=ctx.createDynamicsCompressor();master.connect(comp);comp.connect(ctx.destination);
+  BUS={};for(const [k,fq,q] of [['lp3200',3200,.7],['lp2600',2600,.7],['bass',1100,2],['pad',1600,.7],['arp',4000,.7]]){const fl=ctx.createBiquadFilter();fl.type='lowpass';fl.frequency.value=fq;fl.Q.value=q;fl.connect(master);BUS[k]=fl;}
+  noiseBuf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+}
 function setup(){
-  if(ac)return;
-  ac=new (window.AudioContext||window.webkitAudioContext)();
-  master=ac.createGain();master.gain.value=.7*.6;
-  const comp=ac.createDynamicsCompressor();master.connect(comp);comp.connect(ac.destination);
-  BUS={};for(const [k,fq,q] of [['lp3200',3200,.7],['lp2600',2600,.7],['bass',1100,2],['pad',1600,.7],['arp',4000,.7]]){const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=fq;fl.Q.value=q;fl.connect(master);BUS[k]=fl;}
-  noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  if(live)return;
+  live=new (window.AudioContext||window.webkitAudioContext)();
+  out=live.createGain();out.gain.value=$('vol').value/100;out.connect(live.destination);
 }
 function env(g,t,a,peak,dec,sus,len,rel){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.linearRampToValueAtTime(peak*sus,t+a+dec);g.gain.setValueAtTime(peak*sus,t+Math.max(a+dec,len));g.gain.linearRampToValueAtTime(0,t+Math.max(a+dec,len)+rel);}
 function tone(type,f,t,len,vol,opt={}){
@@ -189,39 +193,40 @@ const SONGS=[];
   SONGS.push({name:'스케이터스 왈츠',bpm:190,spb:2,len:32*6,ev});
 }
 
-let cur=-1,loopStart=0,timer=null,loopN=0,schedUntil=-1;
-function play(i){
+let cur=-1,src=null,busy=false;
+// 곡 한 바퀴를 미리 녹음(렌더)해 두고, 그 녹음을 끊김 없이 반복 재생
+async function render(S){
+  if(S.buf)return S.buf;
+  const SR=44100,step=60/S.bpm/S.spb,L=S.len*step,tail=1.5;
+  const off=new OfflineAudioContext(2,Math.ceil((L+tail)*SR),SR);
+  buildGraph(off);
+  for(const [st,l,inst,f] of S.ev){const t=st*step+.001,len=l*step;
+    if(inst==='kick')kick(t);else if(inst==='kickS')kick(t,.35);else if(inst==='snare')snare(t);else if(inst==='hat')hat(t);else if(inst==='hatO')hat(t,.09,1);else INST[inst](f,t,len);}
+  const r=await off.startRendering();
+  const n=Math.round(L*SR),buf=live.createBuffer(2,n,SR);
+  for(let c=0;c<2;c++){const sd=r.getChannelData(c),dd=buf.getChannelData(c);dd.set(sd.subarray(0,n));for(let k=n;k<sd.length&&k-n<n;k++)dd[k-n]+=sd[k];}
+  S.buf=buf;return buf;
+}
+async function play(i){
   setup();
-  try{const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0);}catch(_){}
-  if(ac.state!=='running')ac.resume().catch(()=>{});
-  setTimeout(()=>{if(ac.state!=='running')$('sub').textContent='이 화면에서는 소리가 막혀 있어요. 아래 주소로 열어주세요.';},700);
-  stop(true);cur=i;
-  const S=SONGS[i];S.step=60/S.bpm/S.spb;
-  if(!S.sorted){S.ev.sort((a,b)=>a[0]-b[0]);S.sorted=1;}
-  loopStart=ac.currentTime+.1;let idx=0;
-  if(master){master.gain.cancelScheduledValues(ac.currentTime);master.gain.setValueAtTime($('vol').value/100*.6,ac.currentTime);}
-  const L=S.len*S.step;
-  timer=setInterval(()=>{const until=ac.currentTime+.3;
-    while(true){if(idx>=S.ev.length){idx=0;loopStart+=L;}const e=S.ev[idx],t=loopStart+e[0]*S.step;if(t>until)break;if(t>=ac.currentTime-.02)scheduleOne(S,e,t);idx++;}},40);
+  if(live.state!=='running'){try{await live.resume();}catch(_){}}
+  if(busy)return;
+  stop(true);cur=i;const S=SONGS[i];
   document.querySelectorAll('.presets button').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));
-  $('now').textContent=(i+1)+'. '+S.name;$('sub').textContent=S.bpm+' BPM · 반복 재생 중';
+  $('now').textContent=(i+1)+'. '+S.name;
+  if(!S.buf){$('sub').textContent='준비 중… (처음 한 번만 몇 초 걸려요)';busy=true;try{await render(S);}catch(e){$('sub').textContent='이 기기에서 곡을 만들지 못했어요: '+e.message;busy=false;return;}busy=false;if(cur!==i)return;}
+  src=live.createBufferSource();src.buffer=S.buf;src.loop=true;src.connect(out);src.start();
+  $('sub').textContent=S.bpm+' BPM · 반복 재생 중';
+  setTimeout(()=>{if(live.state!=='running')$('sub').textContent='이 화면에서는 소리가 막혀 있어요. 크롬으로 열어주세요.';},700);
 }
-function scheduleOne(S,[st,l,inst,f],t){
-  {const len=l*S.step;
-    if(inst==='kick')kick(t);else if(inst==='kickS')kick(t,.5);else if(inst==='snare')snare(t);else if(inst==='hat')hat(t);else if(inst==='hatO')hat(t,.09,1);
-    else INST[inst](f,t,len);
-  }
-}
-let nodesEnd=0;
 function stop(silent){
-  if(timer){clearInterval(timer);timer=null;}
-  if(ac&&cur>=0){const now=ac.currentTime;master.gain.cancelScheduledValues(now);master.gain.setValueAtTime(master.gain.value,now);master.gain.linearRampToValueAtTime(0,now+.08);}
+  if(src){try{src.stop();}catch(_){}src.disconnect();src=null;}
   cur=-1;
   if(!silent){document.querySelectorAll('.presets button').forEach(b=>b.classList.remove('on'));$('now').textContent='곡을 골라주세요';$('sub').textContent='▶ 1·2·3 버튼을 눌러보세요';}
 }
 document.querySelectorAll('.presets button').forEach(b=>b.addEventListener('click',()=>play(+b.dataset.i)));
 $('stop').addEventListener('click',()=>stop());
-$('vol').addEventListener('input',e=>{if(master)master.gain.value=e.target.value/100*.6;});
+$('vol').addEventListener('input',e=>{if(out)out.gain.value=e.target.value/100;});
 function anim(){const on=cur>=0;bars.forEach((b,i)=>{b.style.height=on?(6+Math.abs(Math.sin(performance.now()/(140+i*23)+i))*34)+'px':'4px';});requestAnimationFrame(anim);}
 anim();
 }
